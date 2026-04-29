@@ -1,0 +1,3190 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>RESISTÊNCIA DIGITAL :: Manual de Sobrevivência</title>
+<style>
+:root {
+  --green:   #00ff41;
+  --amber:   #ffb000;
+  --cyan:    #00ffff;
+  --red:     #ff0040;
+  --dim:     #003b00;
+  --bg:      #080808;
+  --bg2:     #0d0d0d;
+  --bg3:     #111411;
+  --border:  #1a2e1a;
+  --text:    #c8ffc8;
+  --comment: #4a8c4a;
+  --glow:    0 0 8px #00ff41, 0 0 16px #00ff4133;
+  --glow-a:  0 0 8px #ffb000, 0 0 16px #ffb00033;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Courier New', Courier, 'Lucida Console', monospace;
+  font-size: 14px;
+  line-height: 1.7;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── SCANLINES ────────────────────────────────────────── */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.08) 2px,
+    rgba(0,0,0,0.08) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ── VIGNETTE ────────────────────────────────────────── */
+body::after {
+  content: '';
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: radial-gradient(ellipse at center,
+    transparent 60%,
+    rgba(0,0,0,0.6) 100%);
+  pointer-events: none;
+  z-index: 9998;
+}
+
+/* ── PROGRESS BAR ────────────────────────────────────── */
+#progress-bar {
+  position: fixed;
+  top: 0; left: 0;
+  height: 2px;
+  width: 0%;
+  background: linear-gradient(90deg, var(--green), var(--amber));
+  z-index: 10000;
+  transition: width 0.1s linear;
+  box-shadow: var(--glow);
+}
+
+/* ── LAYOUT ──────────────────────────────────────────── */
+#app {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ── SIDEBAR ─────────────────────────────────────────── */
+#sidebar {
+  width: 280px;
+  min-width: 280px;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; left: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 1000;
+  padding-bottom: 2rem;
+  transition: transform 0.3s ease;
+}
+
+#sidebar::-webkit-scrollbar { width: 4px; }
+#sidebar::-webkit-scrollbar-track { background: var(--bg); }
+#sidebar::-webkit-scrollbar-thumb { background: var(--dim); }
+
+.sidebar-header {
+  padding: 1.5rem 1rem;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--bg2);
+  z-index: 1;
+}
+
+.sidebar-logo {
+  color: var(--green);
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  text-shadow: var(--glow);
+  line-height: 1.4;
+}
+
+.sidebar-logo span {
+  color: var(--amber);
+  display: block;
+  font-size: 9px;
+  letter-spacing: 2px;
+  margin-top: 4px;
+  opacity: 0.8;
+}
+
+.nav-section {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-section-title {
+  padding: 0.5rem 1rem;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--comment);
+  text-transform: uppercase;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  padding: 0.4rem 1rem;
+  color: var(--comment);
+  text-decoration: none;
+  font-size: 11px;
+  transition: all 0.15s ease;
+  border-left: 2px solid transparent;
+  gap: 0.5rem;
+}
+
+.nav-item:hover,
+.nav-item.active {
+  color: var(--green);
+  background: rgba(0,255,65,0.04);
+  border-left-color: var(--green);
+  text-shadow: var(--glow);
+}
+
+.nav-item .num {
+  color: var(--amber);
+  font-size: 10px;
+  min-width: 24px;
+  opacity: 0.7;
+}
+
+.nav-item.active .num { opacity: 1; }
+
+/* Doações no sidebar */
+.sidebar-donate {
+  margin: 1rem;
+  padding: 0.8rem;
+  border: 1px solid var(--amber);
+  border-radius: 2px;
+  background: rgba(255,176,0,0.04);
+}
+
+.sidebar-donate-title {
+  color: var(--amber);
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+  text-shadow: var(--glow-a);
+}
+
+.sidebar-donate p {
+  font-size: 10px;
+  color: var(--comment);
+  line-height: 1.5;
+}
+
+.sidebar-donate a {
+  color: var(--amber);
+  text-decoration: none;
+}
+
+/* ── MAIN CONTENT ────────────────────────────────────── */
+#main {
+  margin-left: 280px;
+  flex: 1;
+  min-height: 100vh;
+}
+
+/* ── HERO ────────────────────────────────────────────── */
+#hero {
+  padding: 4rem 3rem 3rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  position: relative;
+  overflow: hidden;
+}
+
+#hero::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(0,255,65,0.03) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 50%, rgba(255,176,0,0.02) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.hero-tag {
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: var(--amber);
+  text-transform: uppercase;
+  margin-bottom: 1.5rem;
+  opacity: 0.8;
+}
+
+.hero-title {
+  font-size: clamp(28px, 4vw, 48px);
+  color: var(--green);
+  text-shadow: var(--glow);
+  font-weight: bold;
+  letter-spacing: 2px;
+  line-height: 1.1;
+  margin-bottom: 0.5rem;
+  animation: glitch 8s infinite;
+}
+
+.hero-subtitle {
+  font-size: 13px;
+  color: var(--comment);
+  letter-spacing: 2px;
+  margin-bottom: 2rem;
+}
+
+.hero-meta {
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.hero-meta-item {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--comment);
+}
+
+.hero-meta-item span {
+  color: var(--green);
+}
+
+/* ── GLITCH ANIMATION ────────────────────────────────── */
+@keyframes glitch {
+  0%, 90%, 100% {
+    text-shadow: var(--glow);
+    transform: translate(0);
+  }
+  91% {
+    text-shadow: -2px 0 var(--red), 2px 0 var(--cyan);
+    transform: translate(-1px, 0);
+  }
+  92% {
+    text-shadow: 2px 0 var(--red), -2px 0 var(--cyan);
+    transform: translate(1px, 0);
+  }
+  93% {
+    text-shadow: var(--glow);
+    transform: translate(0);
+  }
+  94% {
+    text-shadow: -1px 0 var(--amber), 1px 0 var(--green);
+    transform: translate(1px, -1px);
+  }
+  95% {
+    text-shadow: var(--glow);
+    transform: translate(0);
+  }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+@keyframes flicker {
+  0%, 98%, 100% { opacity: 1; }
+  99% { opacity: 0.7; }
+}
+
+.cursor {
+  display: inline-block;
+  animation: blink 1s step-end infinite;
+  color: var(--green);
+}
+
+/* ── CONTENT AREA ────────────────────────────────────── */
+#content {
+  padding: 0;
+}
+
+/* ── SECTIONS ────────────────────────────────────────── */
+.block {
+  padding: 3rem;
+  border-bottom: 1px solid var(--border);
+  animation: flicker 12s infinite;
+}
+
+.block:nth-child(even) {
+  background: var(--bg2);
+}
+
+.block-header {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.block-num {
+  font-size: 10px;
+  color: var(--amber);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  text-shadow: var(--glow-a);
+  white-space: nowrap;
+}
+
+.block-title {
+  font-size: 18px;
+  color: var(--green);
+  text-shadow: var(--glow);
+  font-weight: bold;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+/* ── TYPOGRAPHY ──────────────────────────────────────── */
+h3 {
+  color: var(--cyan);
+  font-size: 13px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin: 2rem 0 1rem;
+  padding-left: 0.5rem;
+  border-left: 2px solid var(--cyan);
+}
+
+h3::before {
+  content: '// ';
+  color: var(--comment);
+  font-size: 11px;
+}
+
+h4 {
+  color: var(--amber);
+  font-size: 12px;
+  letter-spacing: 1px;
+  margin: 1.5rem 0 0.5rem;
+  text-shadow: var(--glow-a);
+}
+
+h4::before { content: '> '; color: var(--green); }
+
+p {
+  margin-bottom: 1rem;
+  color: var(--text);
+  max-width: 80ch;
+}
+
+strong { color: var(--green); font-weight: bold; }
+
+em { color: var(--amber); font-style: normal; }
+
+a {
+  color: var(--cyan);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: all 0.15s;
+}
+
+a:hover {
+  border-bottom-color: var(--cyan);
+  text-shadow: 0 0 6px var(--cyan);
+}
+
+/* ── CODE BLOCKS ─────────────────────────────────────── */
+pre {
+  background: #030603;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--green);
+  padding: 1.2rem 1.5rem;
+  margin: 1rem 0 1.5rem;
+  overflow-x: auto;
+  font-size: 12px;
+  line-height: 1.6;
+  position: relative;
+}
+
+pre::before {
+  content: attr(data-label);
+  position: absolute;
+  top: 0; right: 0;
+  padding: 2px 8px;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--comment);
+  background: var(--border);
+  text-transform: uppercase;
+}
+
+code {
+  color: var(--green);
+}
+
+pre code {
+  color: var(--green);
+}
+
+.comment { color: var(--comment); }
+.keyword { color: var(--amber); }
+.string  { color: var(--cyan); }
+
+/* Inline code */
+p code, li code {
+  background: #0d1a0d;
+  border: 1px solid var(--border);
+  padding: 1px 5px;
+  font-size: 12px;
+  color: var(--amber);
+}
+
+/* ── ASCII BOXES ─────────────────────────────────────── */
+.box {
+  border: 1px solid var(--green);
+  padding: 1.2rem 1.5rem;
+  margin: 1.5rem 0;
+  position: relative;
+  background: rgba(0,255,65,0.02);
+}
+
+.box.amber {
+  border-color: var(--amber);
+  background: rgba(255,176,0,0.02);
+}
+
+.box.red {
+  border-color: var(--red);
+  background: rgba(255,0,64,0.02);
+}
+
+.box.cyan {
+  border-color: var(--cyan);
+  background: rgba(0,255,255,0.02);
+}
+
+.box-label {
+  position: absolute;
+  top: -8px; left: 12px;
+  background: var(--bg);
+  padding: 0 6px;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+.box.amber .box-label { color: var(--amber); }
+.box.red .box-label { color: var(--red); }
+.box.cyan .box-label { color: var(--cyan); }
+
+/* ── TABLES ──────────────────────────────────────────── */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-size: 12px;
+}
+
+th {
+  background: var(--dim);
+  color: var(--green);
+  padding: 0.5rem 1rem;
+  text-align: left;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  border: 1px solid var(--border);
+}
+
+td {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: top;
+}
+
+tr:nth-child(even) td { background: rgba(0,255,65,0.02); }
+tr:hover td { background: rgba(0,255,65,0.05); }
+
+/* ── LISTS ───────────────────────────────────────────── */
+ul, ol {
+  margin: 0.5rem 0 1rem 1.5rem;
+  max-width: 75ch;
+}
+
+li {
+  margin-bottom: 0.4rem;
+  color: var(--text);
+}
+
+li::marker { color: var(--green); }
+
+/* ── WARNING / NOTE BOXES ────────────────────────────── */
+.warning {
+  border-left: 3px solid var(--red);
+  padding: 0.8rem 1rem;
+  background: rgba(255,0,64,0.04);
+  margin: 1rem 0;
+  font-size: 12px;
+}
+
+.warning::before {
+  content: '[!] AVISO: ';
+  color: var(--red);
+  font-weight: bold;
+}
+
+.note {
+  border-left: 3px solid var(--amber);
+  padding: 0.8rem 1rem;
+  background: rgba(255,176,0,0.04);
+  margin: 1rem 0;
+  font-size: 12px;
+}
+
+.note::before {
+  content: '[*] NOTA: ';
+  color: var(--amber);
+  font-weight: bold;
+}
+
+/* ── DONATE SECTION ──────────────────────────────────── */
+#donate {
+  padding: 3rem;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+}
+
+.donate-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.donate-card {
+  border: 1px solid var(--amber);
+  padding: 1.5rem;
+  background: rgba(255,176,0,0.03);
+  position: relative;
+}
+
+.donate-card-title {
+  color: var(--amber);
+  font-size: 13px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+  text-shadow: var(--glow-a);
+}
+
+.donate-address {
+  background: #030603;
+  border: 1px solid var(--border);
+  padding: 0.8rem;
+  font-size: 11px;
+  color: var(--green);
+  word-break: break-all;
+  margin: 0.5rem 0;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s;
+}
+
+.donate-address:hover {
+  border-color: var(--green);
+  background: rgba(0,255,65,0.04);
+}
+
+.donate-address::after {
+  content: '[copiar]';
+  position: absolute;
+  top: 4px; right: 6px;
+  font-size: 9px;
+  color: var(--comment);
+  letter-spacing: 1px;
+}
+
+.donate-note {
+  font-size: 11px;
+  color: var(--comment);
+  margin-top: 0.8rem;
+  line-height: 1.6;
+}
+
+.donate-note strong { color: var(--amber); }
+
+/* ── FOOTER ──────────────────────────────────────────── */
+#footer {
+  padding: 2rem 3rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  text-align: center;
+}
+
+.footer-text {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--comment);
+  line-height: 2;
+}
+
+.footer-text .green { color: var(--green); text-shadow: var(--glow); }
+.footer-text .amber { color: var(--amber); }
+
+/* ── TOP NAV (mobile toggle) ─────────────────────────── */
+#top-bar {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 48px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  z-index: 2000;
+  align-items: center;
+  padding: 0 1rem;
+  gap: 1rem;
+}
+
+#menu-toggle {
+  background: none;
+  border: 1px solid var(--green);
+  color: var(--green);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 4px 10px;
+  cursor: pointer;
+  letter-spacing: 2px;
+}
+
+#menu-toggle:hover {
+  background: rgba(0,255,65,0.1);
+}
+
+.top-bar-title {
+  font-size: 11px;
+  color: var(--green);
+  letter-spacing: 2px;
+  text-shadow: var(--glow);
+}
+
+/* ── SEARCH ──────────────────────────────────────────── */
+.search-wrap {
+  padding: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+#search {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--green);
+  font-family: inherit;
+  font-size: 11px;
+  padding: 0.4rem 0.6rem;
+  outline: none;
+  letter-spacing: 1px;
+}
+
+#search::placeholder { color: var(--comment); }
+#search:focus { border-color: var(--green); }
+
+/* ── RESPONSIVE ──────────────────────────────────────── */
+@media (max-width: 768px) {
+  #top-bar { display: flex; }
+  #main { margin-left: 0; padding-top: 48px; }
+  #sidebar {
+    transform: translateX(-100%);
+    top: 48px;
+    height: calc(100vh - 48px);
+  }
+  #sidebar.open { transform: translateX(0); }
+  .block { padding: 1.5rem; }
+  #hero { padding: 2rem 1.5rem; }
+  #donate { padding: 1.5rem; }
+  #footer { padding: 1.5rem; }
+  .hero-title { font-size: 22px; }
+}
+
+/* ── SCROLLBAR ───────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 0; }
+::-webkit-scrollbar-thumb:hover { background: var(--green); }
+
+/* ── SELECTION ───────────────────────────────────────── */
+::selection {
+  background: var(--green);
+  color: var(--bg);
+}
+
+/* ── CHECKLIST ───────────────────────────────────────── */
+.checklist { list-style: none; margin-left: 0; }
+.checklist li::before {
+  content: '[✓] ';
+  color: var(--green);
+}
+
+/* ── HIGHLIGHT ───────────────────────────────────────── */
+.hl-green { color: var(--green); text-shadow: var(--glow); }
+.hl-amber { color: var(--amber); text-shadow: var(--glow-a); }
+.hl-cyan  { color: var(--cyan); }
+.hl-red   { color: var(--red); }
+.hl-dim   { color: var(--comment); }
+
+/* ── MATRIX RAIN (decorativo, apenas no hero) ────────── */
+.matrix-strip {
+  position: absolute;
+  top: 0; right: 3rem;
+  font-size: 10px;
+  color: rgba(0,255,65,0.08);
+  pointer-events: none;
+  user-select: none;
+  line-height: 1.2;
+  letter-spacing: 0;
+  white-space: pre;
+}
+</style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+
+<!-- TOP BAR MOBILE -->
+<div id="top-bar">
+  <button id="menu-toggle" onclick="toggleMenu()">[ MENU ]</button>
+  <span class="top-bar-title">RESISTÊNCIA DIGITAL</span>
+</div>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">
+      RESISTÊNCIA DIGITAL
+      <span>DEBIAN 13 TRIXIE :: TOR ONION :: 2025</span>
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <input type="text" id="search" placeholder="pesquisar..." oninput="filterNav(this.value)">
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-title">// índice</div>
+    <a class="nav-item" href="#hero">
+      <span class="num">00</span> Início
+    </a>
+    <a class="nav-item" href="#b0">
+      <span class="num">01</span> Manifesto
+    </a>
+    <a class="nav-item" href="#b1">
+      <span class="num">02</span> Modelo de Ameaça
+    </a>
+    <a class="nav-item" href="#b2">
+      <span class="num">03</span> Sistema Operativo
+    </a>
+    <a class="nav-item" href="#b3">
+      <span class="num">04</span> Anonimato de Rede
+    </a>
+    <a class="nav-item" href="#b4">
+      <span class="num">05</span> Comunicações e Pagamentos
+    </a>
+    <a class="nav-item" href="#b5">
+      <span class="num">06</span> Gestão de Identidade
+    </a>
+    <a class="nav-item" href="#b6">
+      <span class="num">07</span> Hardening Físico
+    </a>
+    <a class="nav-item" href="#b7">
+      <span class="num">08</span> Self-Hosting
+    </a>
+    <a class="nav-item" href="#b8">
+      <span class="num">09</span> Pressão Extrema
+    </a>
+    <a class="nav-item" href="#b9">
+      <span class="num">10</span> Manutenção
+    </a>
+    <a class="nav-item" href="#b10">
+      <span class="num">11</span> Dimensão Política
+    </a>
+    <a class="nav-item" href="#donate" style="color:var(--amber);">
+      <span class="num" style="color:var(--amber);">⊕</span> Apoiar
+    </a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-title">// recursos rápidos</div>
+    <a class="nav-item" href="#b2" title="Instalação Debian + LUKS">
+      <span class="num">▸</span> Instalar Debian + LUKS
+    </a>
+    <a class="nav-item" href="#b2" title="Instalar XFCE">
+      <span class="num">▸</span> Instalar XFCE
+    </a>
+    <a class="nav-item" href="#b3">
+      <span class="num">▸</span> Configurar Tor
+    </a>
+    <a class="nav-item" href="#b4">
+      <span class="num">▸</span> GPG do Zero
+    </a>
+    <a class="nav-item" href="#b4">
+      <span class="num">▸</span> Monero Anónimo
+    </a>
+    <a class="nav-item" href="#b7">
+      <span class="num">▸</span> Onion Service
+    </a>
+    <a class="nav-item" href="#b8">
+      <span class="num">▸</span> Wipe Emergência
+    </a>
+  </div>
+
+  <div style="padding: 1rem;">
+    <div class="sidebar-donate">
+      <div class="sidebar-donate-title">⊕ Apoiar</div>
+      <p>Se este documento foi útil, considera apoiar o projecto com XMR ou BTC. <a href="#donate">Ver secção de doações →</a></p>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div id="main">
+
+<!-- HERO -->
+<section id="hero">
+  <div class="matrix-strip" id="matrix-strip"></div>
+  <div class="hero-tag">// documento classificado :: distribuição livre</div>
+  <h1 class="hero-title">RESISTÊNCIA DIGITAL<span class="cursor">_</span></h1>
+  <div class="hero-subtitle">MANUAL DE SOBREVIVÊNCIA PARA QUEM RECUSA SER TRANSPARENTE</div>
+  <div class="hero-meta">
+    <div class="hero-meta-item">BASE: <span>Debian 13 Trixie</span></div>
+    <div class="hero-meta-item">KERNEL: <span>Linux 6.12 LTS</span></div>
+    <div class="hero-meta-item">BLOCOS: <span>11</span></div>
+    <div class="hero-meta-item">REDE: <span>Tor Onion Service</span></div>
+    <div class="hero-meta-item">LICENÇA: <span>Domínio Público</span></div>
+    <div class="hero-meta-item">VERSÃO: <span>1.0.0 — 2025</span></div>
+  </div>
+</section>
+
+<!-- CONTENT -->
+<div id="content">
+
+<!-- ═══════════════════════════════════════════════════════════
+     BLOCO 0 — MANIFESTO
+═══════════════════════════════════════════════════════════ -->
+<section class="block" id="b0">
+  <div class="block-header">
+    <span class="block-num">[ BLOCO 00 ]</span>
+    <h2 class="block-title">Manifesto de Abertura</h2>
+  </div>
+
+  <h3>Por Que Escrevi Isto</h3>
+  <p>Não sou jornalista. Não sou académico. Sou alguém que passa os dias a resolver problemas de sistemas e as noites a perceber que os sistemas que ajudo a manter fazem parte de uma arquitectura que não foi desenhada para te proteger — foi desenhada para te conhecer.</p>
+  <p>Este documento não é um manual de cibersegurança corporativa. Não vai ensinar-te a passar em auditorias ISO 27001. Vai ensinar-te a existir digitalmente de uma forma que não seja completamente transparente para entidades que nunca autorizaste a olhar.</p>
+
+  <h3>O Momento em que Estamos</h3>
+  <p>A vigilância em massa não é uma teoria de conspiração. É infraestrutura documentada, orçamentada e politicamente defendida.</p>
+  <p>O PRISM existe. O TEMPORA existe. O programa de retenção de metadados da UE existe em várias formas nacionais. A China exporta tecnologia de reconhecimento facial para dezenas de países. Os brokers de dados vendem perfis comportamentais a seguradoras, empregadores e governos. O teu telemóvel sabe onde dormes, onde trabalhas, com quem te encontras e o que pesquisas às 3 da manhã.</p>
+  <p>Isto não é paranóia. É a descrição técnica do estado actual da infraestrutura de comunicações globais.</p>
+
+  <h3>Não És um Criminoso. És um Alvo.</h3>
+  <p>A narrativa dominante enquadra a privacidade como suspeita. <em>"Se não tens nada a esconder, não tens nada a temer."</em> Esta frase foi dita por Joseph Goebbels. Também é dita por CEOs de empresas de tecnologia e por ministros do interior de democracias liberais. A companhia é reveladora.</p>
+
+  <div class="box">
+    <span class="box-label">privacidade vs. anonimato</span>
+    <table>
+      <tr>
+        <th>Conceito</th>
+        <th>Definição</th>
+        <th>Exemplo</th>
+      </tr>
+      <tr>
+        <td class="hl-green">Privacidade</td>
+        <td>Controlo sobre quem acede ao quê</td>
+        <td>Signal — o ISP sabe que usas, não o que dizes</td>
+      </tr>
+      <tr>
+        <td class="hl-amber">Anonimato</td>
+        <td>Desvinculação entre acção e identidade</td>
+        <td>Tor — o destino vê o Exit Node, não o teu IP</td>
+      </tr>
+      <tr>
+        <td class="hl-cyan">Pseudonimato</td>
+        <td>Identidade consistente não ligada ao nome real</td>
+        <td>Username sem associação a dados pessoais</td>
+      </tr>
+    </table>
+  </div>
+
+  <h3>O Modelo de Ameaça: A Pergunta que Tudo Muda</h3>
+  <p>Segurança sem modelo de ameaça é teatro. Um modelo de ameaça responde a quatro perguntas:</p>
+  <ul>
+    <li><strong>O que quero proteger?</strong> — Dados? Localização? Identidade? Associações?</li>
+    <li><strong>De quem?</strong> — ISP? Empresa? Estado nacional? Actor local?</li>
+    <li><strong>Qual a probabilidade real de ataque?</strong> — Ameaça abstracta vs. ameaça concreta</li>
+    <li><strong>Qual o custo que estou disposto a pagar?</strong> — Conveniência, tempo, dinheiro, risco residual</li>
+  </ul>
+
+  <h3>Base Técnica deste Documento</h3>
+  <p>Todo o código, configurações e procedimentos neste paper foram escritos e testados em <strong>Debian 13 "Trixie"</strong> (lançado a 9 de Agosto de 2025, versão actual 13.4). Debian é escolhido por razões específicas: governança independente, repositórios auditáveis com assinaturas GPG verificáveis, sem telemetria integrada, e é a base de Tails, Whonix e Kicksecure. O Trixie inclui o kernel Linux 6.12 LTS, OpenSSH 10.0, GnuPG 2.4.7 e suporte oficial a RISC-V 64-bit.</p>
+
+  <div class="note">Se ainda não sabes usar Debian, este é o melhor motivo para aprender. O conhecimento é directamente transferível para as distros de segurança mais avançadas.</div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     BLOCO 1 — MODELO DE AMEAÇA
+═══════════════════════════════════════════════════════════ -->
+<section class="block" id="b1">
+  <div class="block-header">
+    <span class="block-num">[ BLOCO 01 ]</span>
+    <h2 class="block-title">Modelo de Ameaça Pessoal</h2>
+  </div>
+
+  <h3>Os Quatro Adversários Principais</h3>
+
+  <h4>1. Adversário Passivo — Vigilância em Massa</h4>
+  <p><strong>Quem é:</strong> ISPs, plataformas de dados, motores de busca, redes sociais, brokers de dados, sistemas de publicidade comportamental.</p>
+  <p><strong>O que vê:</strong> Todo o tráfego DNS não cifrado, metadados de comunicações (quem, quando, duração), localização por GPS/células/Wi-Fi, historial de compras e pesquisas.</p>
+  <p><strong>Nível de ameaça: <span class="hl-red">ALTO</span></strong> — já actua sobre ti agora, sem necessitar de autorização judicial.</p>
+
+  <h4>2. Adversário Activo — Estado e Forças de Segurança</h4>
+  <p><strong>Quem é:</strong> Polícia, serviços de informações, agências de segurança nacional, tribunais com poderes de requisição.</p>
+  <p><strong>O que faz:</strong> Obtém mandatos, requisita dados a empresas, intercepta tráfego em tempo real, usa IMSI catchers, faz vigilância física, explora vulnerabilidades de software.</p>
+  <p><strong>Nível de ameaça: <span class="hl-amber">DEPENDE</span></strong> do teu perfil e contexto político.</p>
+
+  <h4>3. Adversário Corporativo</h4>
+  <p><strong>Quem é:</strong> Empregadores, concorrentes, plataformas que monetizam dados, seguradoras.</p>
+  <p><strong>Nível de ameaça: <span class="hl-amber">MODERADO</span></strong> — agrega dados públicos, compra perfis a brokers.</p>
+
+  <h4>4. Adversário Local</h4>
+  <p><strong>Quem é:</strong> Qualquer pessoa com acesso físico ao teu dispositivo ou rede.</p>
+  <p><strong>Nível de ameaça: <span class="hl-red">FREQUENTEMENTE SUBESTIMADO</span></strong> — a maioria dos comprometimentos começa localmente.</p>
+
+  <h3>Constrói o Teu Modelo — 5 Perguntas</h3>
+  <pre data-label="exercício"><code><span class="comment"># Pega num papel físico. Não num ficheiro de texto.</span>
+
+Pergunta 1: O que quero proteger especificamente?
+            (não respondas "tudo" — sê concreto)
+
+Pergunta 2: De quem estou especificamente a proteger?
+
+Pergunta 3: Qual a probabilidade real de ataque activo?
+            [vigilância passiva] vs [atenção algorítmica]
+            vs [investigação activa] vs [operação de alto recurso]
+
+Pergunta 4: Qual o impacto se falhar?
+            [exposição pública] → [perda emprego] → [processo criminal]
+            → [ameaça física] → [exposição de terceiros]
+
+Pergunta 5: Quanto estou disposto a mudar o meu comportamento?</code></pre>
+
+  <h3>Tabela de Calibração Rápida</h3>
+  <div class="box">
+    <span class="box-label">calibração</span>
+    <table>
+      <tr>
+        <th>Adversário</th>
+        <th>Ferramenta Mínima</th>
+        <th>Ferramenta Adequada</th>
+      </tr>
+      <tr>
+        <td>ISP / Tracker</td>
+        <td>HTTPS + DNS cifrado</td>
+        <td>Tor Browser + uBlock</td>
+      </tr>
+      <tr>
+        <td>Broker de dados</td>
+        <td>Compartimentação IDs</td>
+        <td>Identidades separadas</td>
+      </tr>
+      <tr>
+        <td>Empregador</td>
+        <td>Dispositivo separado</td>
+        <td>SO separado</td>
+      </tr>
+      <tr>
+        <td>Estado (passivo)</td>
+        <td>Cifra de disco + Signal</td>
+        <td>Whonix + comunicação anónima</td>
+      </tr>
+      <tr>
+        <td>Estado (activo)</td>
+        <td>Tails + sem smartphone</td>
+        <td>Qubes + OPSEC físico total</td>
+      </tr>
+      <tr>
+        <td>Adversário local</td>
+        <td>LUKS + screen lock</td>
+        <td>Dispositivo dedicado</td>
+      </tr>
+    </table>
+  </div>
+
+  <h3>Os Dois Erros de Calibração</h3>
+  <div class="box red">
+    <span class="box-label">erro 1 — paranóia inútil</span>
+    <p>Usar Qubes OS para verificar email de trabalho. A fricção tão alta que abandonas as práticas de segurança — ou o teu comportamento anómalo chama mais atenção do que protege.</p>
+  </div>
+  <div class="box red">
+    <span class="box-label">erro 2 — negligência fatal</span>
+    <p><em>"Não faço nada de errado."</em> O HTTPS protege o conteúdo em trânsito. Não protege os metadados. Os sistemas automáticos de vigilância em massa não têm custos marginais por pessoa monitorizada.</p>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     BLOCO 2 — SISTEMA OPERATIVO
+═══════════════════════════════════════════════════════════ -->
+<section class="block" id="b2">
+  <div class="block-header">
+    <span class="block-num">[ BLOCO 02 ]</span>
+    <h2 class="block-title">O Sistema Operativo como Campo de Batalha</h2>
+  </div>
+
+  <div class="warning">Windows e macOS são adversários com interface amigável. O Windows 11 tem mais de 50 endpoints de telemetria activos por omissão. O macOS envia hashes de cada executável que corres para servidores Apple em tempo real.</div>
+
+  <div class="box">
+    <span class="box-label">espectro de distros</span>
+    <table>
+      <tr><th>Perfil de Risco</th><th>Distro</th><th>Trade-off</th></tr>
+      <tr><td>Uso quotidiano</td><td class="hl-green">Debian 13 Trixie hardened</td><td>Conveniente, controlável, kernel 6.12 LTS</td></tr>
+      <tr><td>Activismo moderado</td><td class="hl-amber">Whonix (Gateway + WS)</td><td>Todo o tráfego via Tor, requer VMs</td></tr>
+      <tr><td>Jornalismo / alto risco</td><td class="hl-amber">Tails (USB bootável)</td><td>Amnésico — sem rastro permanente</td></tr>
+      <tr><td>Risco máximo</td><td class="hl-red">Qubes OS + Whonix</td><td>Compartimentação total, hardware específico</td></tr>
+    </table>
+  </div>
+
+  <h3>Instalação Debian 13 Trixie com LUKS — Passo a Passo</h3>
+  <p>Antes de começar, precisas de descarregar a ISO do Debian e gravá-la num USB. A ISO é o ficheiro que contém o instalador.</p>
+
+  <div class="note">Desde o Debian 12, o ISO netinst padrão já inclui firmware não-livre para hardware como WiFi Intel, WiFi Realtek, e placas gráficas AMD/Nvidia. <strong>Não precisas de procurar uma ISO especial.</strong> O ISO normal de <code>cdimage.debian.org</code> já funciona com a maioria do hardware actual, incluindo o ThinkPad X270 e T480.</div>
+
+  <pre data-label="bash"><code><span class="comment"># PASSO 1 — Vai a este endereço e anota o nome exacto do ficheiro .iso:</span>
+<span class="comment"># https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/</span>
+<span class="comment"># O nome tem este formato: debian-13.X.0-amd64-netinst.iso</span>
+<span class="comment"># (o X muda com cada versão — usa o que vês na página)</span>
+
+<span class="comment"># PASSO 2 — Abre um terminal e descarrega a ISO e os ficheiros de verificação</span>
+wget https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/SHA256SUMS
+wget https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/SHA256SUMS.sign
+wget https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/debian-13.X.0-amd64-netinst.iso
+
+<span class="comment"># PASSO 3 — Verificar a assinatura GPG (confirma que o ficheiro é autêntico)</span>
+<span class="comment"># Fingerprint Debian CD Signing Key (verificar em: https://www.debian.org/CD/verify)</span>
+gpg --keyserver keyring.debian.org \
+    --recv-keys DF9B9C49EAA9298432589D76DA87E80D6294BE9B
+
+gpg --fingerprint DF9B9C49EAA9298432589D76DA87E80D6294BE9B
+<span class="comment"># Deve mostrar: DF9B 9C49 EAA9 2984 3258  9D76 DA87 E80D 6294 BE9B</span>
+<span class="comment"># Se não corresponder: apaga tudo e começa de novo.</span>
+
+gpg --verify SHA256SUMS.sign SHA256SUMS
+
+<span class="comment"># PASSO 4 — Verificar que a ISO não foi corrompida durante o download</span>
+sha256sum -c SHA256SUMS --ignore-missing
+<span class="comment"># Deve mostrar: debian-13.X.0-amd64-netinst.iso: OK</span></code></pre>
+
+  <div class="warning">Não saltes a verificação GPG. Uma ISO comprometida invalida tudo o que construíres em cima dela.</div>
+
+  <h4>Gravar o USB</h4>
+  <pre data-label="bash"><code><span class="comment"># Identificar o USB — verifica TRÊS VEZES antes de executar</span>
+lsblk
+
+<span class="comment"># Gravar — substitui debian-13.X.0-amd64-netinst.iso pelo nome real que descarregaste</span>
+<span class="comment"># substitui /dev/sdX pelo teu USB (viste no lsblk acima)</span>
+sudo dd if=debian-13.X.0-amd64-netinst.iso of=/dev/sdX bs=4M status=progress conv=fsync
+sync</code></pre>
+
+  <h4>Configuração da BIOS antes de Arrancar</h4>
+  <pre data-label="bios"><code>1. Desactiva Secure Boot (por agora)
+2. Desactiva Intel ME / AMT se existir opção
+3. Desactiva Wake-on-LAN
+4. Desactiva boot por rede (PXE)
+5. Define password de BIOS
+6. Define ordem de boot: USB primeiro, disco interno depois
+7. Desactiva portas não utilizadas (Thunderbolt, FireWire)
+
+<span class="comment"># Nota: Debian 13 Trixie não suporta i386 (32-bit).
+# Arquitecturas suportadas: amd64, arm64, armel, armhf,
+# ppc64el, riscv64, s390x</span></code></pre>
+
+  <h4>Nome do Computador (Hostname) — Usar Nome Aleatório</h4>
+  <p>Durante a instalação, o Debian pede um <strong>nome para o computador</strong> (hostname). Este nome aparece na rede local e pode ser registado em logs de routers, servidores DHCP e outros dispositivos. <strong>Não uses o teu nome real, o modelo do computador, nem nada identificável.</strong></p>
+
+  <pre data-label="installer — hostname"><code>Mau (identificável):
+  pedro-laptop
+  thinkpad-x270
+  computador-pedro
+  debian-home
+
+Bom (aleatório e sem significado):
+  node-7f3a
+  ws-4b91
+  host-c2d8
+  machine-a5e3
+
+Regra: gera 4 caracteres hexadecimais aleatórios e usa esse sufixo.
+Para gerar: abre um terminal noutro computador e corre:
+  python3 -c "import secrets; print('node-' + secrets.token_hex(2))"</code></pre>
+
+  <div class="note">O nome de domínio (campo seguinte no installer) pode ficar em branco ou usar <code>local</code>. Não uses o teu nome real nem o nome do teu ISP.</div>
+
+  <h4>Criar o Utilizador — Nome Genérico</h4>
+  <p>O installer pede dois nomes: o <strong>nome completo</strong> (apenas para exibição) e o <strong>nome de utilizador</strong> (usado nos comandos e directórios). O nome de utilizador fica gravado em ficheiros de log, metadados e em <code>/home/</code> — escolhe algo que não te identifique.</p>
+
+  <pre data-label="installer — utilizador"><code>Nome completo (campo "Full name"):
+  → Deixa em branco, ou usa qualquer nome fictício
+  → Este campo não tem impacto no sistema
+
+Nome de utilizador (campo "Username"):
+  → USA SEMPRE: user
+  → Ou: admin, local, main, ops
+  → NUNCA: pedro, joao, o-teu-nome, initials
+
+Porquê "user"?
+  → /home/user/ em vez de /home/pedro/
+  → Logs mostram "user" em vez do teu nome
+  → Todos os computadores com este guia têm o mesmo nome
+    de utilizador — não distingue o teu de outro qualquer</code></pre>
+
+  <div class="warning">A password de root (administrador) e a password do utilizador devem ser diferentes e fortes. A password de root pode ser desactivada após a instalação se configurares sudo correctamente — o installer pergunta se queres isso.</div>
+
+  <h4>Particionamento com LUKS</h4>
+  <p>O particionamento é onde o disco é organizado e cifrado. Usa sempre a opção guiada — faz tudo automaticamente de forma correcta.</p>
+
+  <pre data-label="installer — Partition disks"><code>No ecrã "Partition method", selecciona:
+
+  "Guided - use entire disk and set up encrypted LVM"
+
+Esta opção faz três coisas automaticamente:
+  1. Cria as partições necessárias (EFI, /boot, disco principal)
+  2. Cifra o disco inteiro com LUKS
+  3. Configura LVM (gestão de volumes lógicos)
+
+Nos ecrãs seguintes:
+  → Selecciona o disco a usar (normalmente o único da lista)
+  → "All files in one partition" — escolhe esta opção para simplificar
+  → Confirma a escrita das partições quando pedido (Yes/Sim)
+  → O installer pede a PASSPHRASE LUKS — a chave para desbloquear o disco</code></pre>
+
+  <div class="warning">
+    A passphrase LUKS é a única chave do teu disco cifrado.<br>
+    → Mínimo 20 caracteres<br>
+    → Usa uma frase longa com espaços — é mais segura e mais fácil de memorizar<br>
+    → Exemplo do formato (não uses este): "o cavalo azul bebe agua fria às 7"<br>
+    → Guarda em papel físico num local seguro<br>
+    → Se a perderes: os dados são <strong>permanentemente irrecuperáveis</strong>
+  </div>
+
+  <h4>Selecção de Software — Escolher XFCE no Installer</h4>
+  <p>Após o instalador formatar e cifrar o disco, aparece um ecrã chamado <strong>"Software selection"</strong>. É aqui que se escolhe o ambiente gráfico — directamente durante a instalação, sem passos extra depois.</p>
+
+  <p>O ambiente gráfico é a interface visual do sistema — as janelas, o menu, o ícone do rato. Há várias opções. A escolha certa para este guia é o <strong>XFCE</strong>.</p>
+
+  <p>O XFCE é leve — ocupa cerca de 300 MB de RAM contra os 700 MB+ do GNOME. Mais importante: não inicia serviços de rede desnecessários quando arranca, não tem telemetria activa por omissão, e o seu código tem décadas de auditorias acumuladas. Para um sistema orientado à segurança e privacidade, estas propriedades não são detalhes — são critérios de selecção.</p>
+
+  <p>O GNOME, que é o ambiente padrão do Debian se não escolheres nada, tem serviços como "Online Accounts" (integração com Google, Microsoft), "packagekit" (gestor de pacotes com acesso à rede), e "tracker" (indexador de ficheiros) que arrancam automaticamente. São superfície de ataque que não precisas.</p>
+
+  <div class="box">
+    <span class="box-label">comparação directa</span>
+    <table>
+      <tr><th>Critério</th><th>XFCE</th><th>GNOME</th></tr>
+      <tr><td>RAM base</td><td class="hl-green">~300 MB</td><td>~700 MB+</td></tr>
+      <tr><td>Serviços de rede no arranque</td><td class="hl-green">Nenhum por omissão</td><td class="hl-red">Online Accounts, tracker, packagekit</td></tr>
+      <tr><td>Telemetria</td><td class="hl-green">Nenhuma</td><td class="hl-amber">Reportagem de falhas (activada por omissão)</td></tr>
+      <tr><td>Superfície de ataque</td><td class="hl-green">Menor</td><td class="hl-red">Maior</td></tr>
+    </table>
+  </div>
+
+  <pre data-label="installer — Software selection"><code>No ecrã "Software selection" do instalador:
+
+  [ ] Debian desktop environment   ← NÃO marcar isto directamente
+  [ ] ... GNOME                    ← NÃO marcar
+  [✓] ... Xfce                     ← MARCAR ESTE
+  [ ] ... KDE Plasma               ← NÃO marcar
+  [✓] standard system utilities    ← manter marcado (ferramentas base)
+
+Navega com as setas do teclado.
+Marca/desmarca com a barra de espaço.
+Confirma com Enter (botão "Continue").</code></pre>
+
+  <div class="note">Se o ecrã "Software selection" não aparecer ou tiveres saltado esse passo, podes instalar o XFCE após a instalação — ver secção <strong>"Se não instalaste o XFCE no Instalador"</strong> mais abaixo neste bloco.</div>
+
+  <h3>Hardening do Kernel via sysctl</h3>
+  <p>O sysctl permite ajustar parâmetros do kernel em tempo real. Vais criar um ficheiro de configuração com as definições de segurança recomendadas.</p>
+  <pre data-label="bash"><code><span class="comment"># Abrir o editor nano para criar o ficheiro de configuração</span>
+<span class="comment"># (se o ficheiro não existir, o nano cria-o automaticamente)</span>
+sudo nano /etc/sysctl.d/99-hardening.conf
+
+<span class="comment"># Copia e cola todo o conteúdo abaixo no editor:</span></code></pre>
+  <pre data-label="/etc/sysctl.d/99-hardening.conf"><code><span class="comment"># Protecção de rede</span>
+net.ipv6.conf.all.disable_ipv6 = 1
+net.ipv4.conf.all.rp_filter = 1
+net.ipv4.conf.all.accept_redirects = 0
+net.ipv4.conf.all.send_redirects = 0
+net.ipv4.tcp_syncookies = 1
+
+<span class="comment"># Protecção de memória</span>
+fs.suid_dumpable = 0
+kernel.dmesg_restrict = 1
+kernel.yama.ptrace_scope = 2
+kernel.randomize_va_space = 2
+kernel.kptr_restrict = 2
+kernel.sysrq = 0
+
+<span class="comment"># Filesystem</span>
+fs.protected_symlinks = 1
+fs.protected_hardlinks = 1
+fs.protected_fifos = 2
+fs.protected_regular = 2</code></pre>
+  <div class="note">Depois de colar o conteúdo: guarda com <strong>Ctrl+O → Enter</strong> e sai com <strong>Ctrl+X</strong>.</div>
+
+  <pre data-label="bash"><code><span class="comment"># Aplicar sem reiniciar</span>
+sudo sysctl -p /etc/sysctl.d/99-hardening.conf</code></pre>
+
+  <h3>Firewall UFW</h3>
+  <p>O UFW (Uncomplicated Firewall) é uma interface simples para configurar o firewall do Linux. Por omissão, vais bloquear tudo o que entra de fora e permitir só o que sai.</p>
+  <pre data-label="bash"><code><span class="comment"># Instalar (já vem por omissão no Debian, mas garantes que está)</span>
+sudo apt install -y ufw
+
+<span class="comment"># Bloquear todas as ligações que entram de fora</span>
+sudo ufw default deny incoming
+
+<span class="comment"># Permitir todas as ligações que saem (precisas para usar a internet)</span>
+sudo ufw default allow outgoing
+
+<span class="comment"># Se precisares de SSH a partir da rede local (ex: gerir um servidor):</span>
+<span class="comment"># Substitui 192.168.1.0/24 pela tua sub-rede real (vê com: ip addr)</span>
+sudo ufw allow from 192.168.1.0/24 to any port 22
+
+<span class="comment"># Activar o firewall</span>
+sudo ufw enable
+
+<span class="comment"># Ver o estado e regras activas</span>
+sudo ufw status verbose</code></pre>
+
+  <h3>AppArmor</h3>
+  <p>O AppArmor é um sistema que limita o que cada programa pode fazer — mesmo que um programa seja comprometido, não consegue aceder a partes do sistema que não precisa. O Debian 13 já vem com AppArmor activo por omissão para os programas mais críticos.</p>
+
+  <pre data-label="bash"><code><span class="comment"># Instalar perfis adicionais mantidos pela comunidade</span>
+sudo apt install -y apparmor-profiles apparmor-profiles-extra apparmor-utils
+
+<span class="comment"># Ver o estado actual — mostra quais programas já estão protegidos</span>
+sudo aa-status</code></pre>
+
+  <div class="warning">
+    <strong>Não corras <code>aa-enforce /etc/apparmor.d/*</code>.</strong> A documentação oficial do Debian avisa que muitos perfis extra não estão prontos para enforce e quebram aplicações. Os maintainers do Debian colocaram os perfis maduros em enforce por omissão — esse trabalho já está feito. Forçar todos os perfis num desktop XFCE pode impedir que aplicações arranquem sem deixar mensagem de erro clara.
+  </div>
+
+  <pre data-label="bash"><code><span class="comment"># Se quiseres activar enforce num programa específico que já testaste:</span>
+sudo aa-enforce /etc/apparmor.d/usr.bin.firefox
+
+<span class="comment"># Se uma aplicação parar de funcionar depois de instalar os perfis,</span>
+<span class="comment"># verifica se o AppArmor está a bloqueá-la:</span>
+sudo journalctl -k | grep "apparmor.*DENIED" | tail -20</code></pre>
+
+  <h3>AIDE — Detecção de Intrusão</h3>
+  <p>O AIDE (Advanced Intrusion Detection Environment) cria uma "fotografia" digital do sistema (hashes de todos os ficheiros importantes) e compara-a periodicamente para detectar alterações.</p>
+
+  <pre data-label="bash"><code><span class="comment"># Passo 1 — Instalar</span>
+sudo apt install -y aide aide-common
+
+<span class="comment"># Passo 2 — Inicializar a base de dados (demora alguns minutos)</span>
+<span class="comment"># Cria /var/lib/aide/aide.db.new (o ".new" significa "nova base, ainda não activa")</span>
+sudo aideinit
+
+<span class="comment"># Passo 3 — Activar a base de dados</span>
+<span class="comment"># Renomear de aide.db.new para aide.db torna-a a base de referência</span>
+sudo mv /var/lib/aide/aide.db.new /var/lib/aide/aide.db
+<span class="comment"># Se receberes "no such file or directory", o ficheiro pode estar em
+# /var/lib/aide/aide.db.new.gz (algumas versões comprimem). Nesse caso:
+#   sudo gunzip /var/lib/aide/aide.db.new.gz
+#   sudo mv /var/lib/aide/aide.db.new /var/lib/aide/aide.db</span>
+
+<span class="comment"># Passo 4 — Verificar integridade do sistema</span>
+<span class="comment"># A primeira execução não deve mostrar diferenças (acabaste de criar a base)</span>
+sudo aide --check
+
+<span class="comment"># IMPORTANTE: copia /var/lib/aide/aide.db para um USB cifrado</span>
+<span class="comment"># Se um atacante comprometer o sistema, pode também alterar a base de
+# referência. Por isso a base verdadeira tem de viver fora do sistema.</span></code></pre>
+
+  <h3>Se Não Instalaste o XFCE no Instalador — Instalar Agora</h3>
+  <p>Se saltaste o ecrã "Software selection" durante a instalação ou instalaste apenas "standard system utilities", o sistema arranca sem interface gráfica. Os passos abaixo instalam o XFCE no sistema já instalado.</p>
+
+  <h4>Passo 1 — Actualizar o sistema antes de instalar</h4>
+  <pre data-label="bash"><code>sudo apt update && sudo apt upgrade -y</code></pre>
+
+  <h4>Passo 2 — Instalar XFCE e gestor de login</h4>
+  <pre data-label="bash"><code><span class="comment"># Instalar XFCE com os componentes base e terminal</span>
+sudo apt install -y xfce4 xfce4-terminal
+
+<span class="comment"># Instalar lightdm — o ecrã de login onde introduzes a password</span>
+<span class="comment"># lightdm-gtk-greeter é o tema visual desse ecrã</span>
+sudo apt install -y lightdm lightdm-gtk-greeter
+
+<span class="comment"># Confirmar instalação</span>
+dpkg -l lightdm | grep ^ii</code></pre>
+
+  <div class="note">O <code>lightdm</code> é o ecrã que aparece antes de entrares no ambiente gráfico. É mais leve que o <code>gdm3</code> usado pelo GNOME. <strong>Se instalaste o XFCE directamente no installer</strong>, o <code>lightdm</code> já foi instalado automaticamente — podes saltar o Passo 2 e ir directamente ao Passo 3.</div>
+
+  <h4>Passo 3 — Activar ambiente gráfico no arranque</h4>
+  <pre data-label="bash"><code><span class="comment"># Activar o lightdm para iniciar automaticamente ao ligar</span>
+sudo systemctl enable lightdm
+
+<span class="comment"># Definir modo gráfico como comportamento padrão do sistema</span>
+sudo systemctl set-default graphical.target
+
+<span class="comment"># Verificar que ficou correcto</span>
+systemctl get-default
+<span class="comment"># resposta esperada: graphical.target</span></code></pre>
+
+  <h4>Passo 4 — Reiniciar e confirmar</h4>
+  <pre data-label="bash"><code>sudo reboot
+
+<span class="comment"># Após login gráfico, abre o xfce4-terminal e confirma:</span>
+echo $DESKTOP_SESSION
+<span class="comment"># resposta esperada: xfce</span></code></pre>
+
+  <div class="warning">Se instalaste por engano o gdm3 ou o GNOME completo: <code>sudo dpkg-reconfigure lightdm</code> e selecciona lightdm. Depois: <code>sudo apt remove --purge gnome-shell gdm3 &amp;&amp; sudo apt autoremove -y</code></div>
+
+  <h4>Passo 5 — Desactivar serviços desnecessários</h4>
+  <pre data-label="bash"><code><span class="comment"># Ver o que está activo</span>
+systemctl list-units --type=service --state=active | grep -E "bluetooth|cups|avahi"
+
+<span class="comment"># Desactivar Bluetooth (se não usas hardware Bluetooth)</span>
+sudo systemctl disable --now bluetooth 2>/dev/null
+
+<span class="comment"># Desactivar CUPS (impressão em rede)</span>
+sudo systemctl disable --now cups cups-browsed 2>/dev/null
+
+<span class="comment"># Desactivar Avahi — anuncia a tua presença na rede local</span>
+<span class="comment"># (equivalente a gritar "estou aqui" em multicast UDP)</span>
+sudo systemctl disable --now avahi-daemon 2>/dev/null
+
+<span class="comment"># Confirmar que pararam</span>
+systemctl is-active bluetooth cups avahi-daemon
+<span class="comment"># resposta esperada para cada um: inactive</span></code></pre>
+
+  <h4>Passo 6 — Bloqueio de ecrã automático</h4>
+  <pre data-label="bash"><code><span class="comment"># Instalar o screensaver oficial do XFCE</span>
+sudo apt install -y xfce4-screensaver
+
+<span class="comment"># Configurar via interface gráfica:</span>
+<span class="comment"># Menu → Definições → Screensaver</span>
+<span class="comment"># → Activar proteção de ecrã: Sim</span>
+<span class="comment"># → Bloquear ecrã quando activo: Sim</span>
+<span class="comment"># → Atraso: 5 minutos (ajusta ao teu modelo de ameaça)</span>
+
+<span class="comment"># Bloquear imediatamente (linha de comandos ou atalho de teclado):</span>
+xflock4
+
+<span class="comment"># Para criar atalho de teclado (recomendado: Super+L):</span>
+<span class="comment"># Menu → Definições → Gestor de Janelas → Teclado</span>
+<span class="comment"># → Atalhos de Aplicações → Adicionar: xflock4</span></code></pre>
+
+  <h3>Estado Após Este Bloco</h3>
+  <ul class="checklist">
+    <li>Debian 13 Trixie instalado com LUKS full-disk encryption (kernel 6.12 LTS)</li>
+    <li>Hostname aleatório e não identificável</li>
+    <li>Utilizador criado com nome genérico (user)</li>
+    <li>Swap cifrado via LVM</li>
+    <li>XFCE seleccionado durante a instalação (ou instalado a seguir via apt)</li>
+    <li>Firewall UFW activo (deny all incoming)</li>
+    <li>Kernel hardened via sysctl</li>
+    <li>AppArmor activo com perfis adicionais instalados</li>
+    <li>Serviços desnecessários desactivados</li>
+    <li>AIDE a monitorizar integridade do sistema</li>
+    <li>Bluetooth, CUPS e Avahi desactivados</li>
+    <li>Bloqueio de ecrã automático configurado (xfce4-screensaver)</li>
+  </ul>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     BLOCO 3 — ANONIMATO DE REDE
+═══════════════════════════════════════════════════════════ -->
+<section class="block" id="b3">
+  <div class="block-header">
+    <span class="block-num">[ BLOCO 03 ]</span>
+    <h2 class="block-title">Anonimato de Rede</h2>
+  </div>
+
+  <h3>Como Funciona o Tor: Arquitectura Real</h3>
+  <pre data-label="arquitectura"><code>Tu → [Guard/Entry Node] → [Middle Node] → [Exit Node] → Destino
+
+Guard Node:   Sabe que tu usas Tor. Não sabe o destino.
+Middle Node:  Não sabe nem a origem nem o destino.
+Exit Node:    Sabe o destino. Não sabe quem és.
+Destino:      Vê o IP do Exit Node. Não sabe quem és.
+ISP:          Sabe que usas Tor. Não sabe o destino.</code></pre>
+
+  <div class="box red">
+    <span class="box-label">o que o tor NÃO protege</span>
+    <ul>
+      <li><strong>Correlação de tráfego:</strong> adversário com vista nos dois extremos pode confirmar a ligação</li>
+      <li><strong>Comportamento dentro do browser:</strong> login em conta real = identificado</li>
+      <li><strong>JavaScript malicioso:</strong> pode fazer pedidos fora do Tor</li>
+      <li><strong>Exit node hostil:</strong> vê tráfego HTTP não cifrado</li>
+    </ul>
+  </div>
+
+  <h3>Instalar Tor — Repositório Oficial</h3>
+  <p>Há duas formas de instalar o Tor no Debian: pelos repositórios Debian (mais simples), ou pelo repositório oficial do Tor Project (versão mais recente, recomendada para uso intenso). O guia segue o método oficial.</p>
+
+  <div class="note">
+    <strong>Opção simples (alternativa):</strong> <code>sudo apt install -y tor</code>. Funciona, mas o Debian pode demorar a actualizar o Tor para a última versão. Se preferires esta opção, salta o resto desta secção e segue para a configuração do torrc.
+  </div>
+
+  <h4>Método oficial — Repositório do Tor Project</h4>
+  <pre data-label="bash"><code><span class="comment"># Passo 1 — Instalar dependências</span>
+sudo apt install -y curl gpg apt-transport-https
+sudo install -m 0755 -d /etc/apt/keyrings
+
+<span class="comment"># Passo 2 — Importar a chave de assinatura do Tor Project</span>
+<span class="comment"># Fingerprint: A3C4 F0F9 79CA A22C DBA8 F512 EE8C BC9E 886D DD89</span>
+curl -fsSL https://deb.torproject.org/torproject.org/A3C4F0F979CAA22CDBA8F512EE8CBC9E886DDD89.asc \
+  | gpg --dearmor \
+  | sudo tee /etc/apt/keyrings/tor.gpg > /dev/null
+
+<span class="comment"># Passo 3 — Adicionar o repositório (Trixie)</span>
+echo "deb [signed-by=/etc/apt/keyrings/tor.gpg] \
+  https://deb.torproject.org/torproject.org trixie main" \
+  | sudo tee /etc/apt/sources.list.d/tor.list
+
+<span class="comment"># Passo 4 — Actualizar lista de pacotes e instalar</span>
+sudo apt update
+sudo apt install -y tor deb.torproject.org-keyring
+
+<span class="comment"># Verificar que o serviço Tor está a correr</span>
+sudo systemctl status tor</code></pre>
+
+  <div class="note">O pacote <code>deb.torproject.org-keyring</code> mantém a chave de assinatura sempre actualizada — sem isto, ao fim de algum tempo apareceriam erros no <code>apt update</code>.</div>
+
+  <h3>Configuração /etc/tor/torrc</h3>
+  <p>O ficheiro <code>/etc/tor/torrc</code> já existe no sistema após instalar o Tor — contém configuração padrão comentada. Vais abri-lo com o nano e <strong>adicionar as linhas abaixo no final do ficheiro</strong>:</p>
+  <pre data-label="bash"><code><span class="comment"># Abrir o ficheiro de configuração do Tor (já existe — vais adicionar linhas no fim)</span>
+sudo nano /etc/tor/torrc
+<span class="comment"># Vai ao fim do ficheiro com Ctrl+End, e adiciona o conteúdo abaixo.
+# Guarda: Ctrl+O → Enter. Sai: Ctrl+X.</span></code></pre>
+  <pre data-label="/etc/tor/torrc — adicionar no fim"><code>SOCKSPort 9050
+ControlPort 9051
+CookieAuthentication 1
+
+<span class="comment"># Excluir países problemáticos como Exit ou Guard</span>
+ExcludeExitNodes {ru},{cn},{ir},{kp},{by},{sy}
+StrictNodes 1
+
+<span class="comment"># Circuitos — MaxCircuitDirtiness define quanto tempo reutilizar um circuito</span>
+MaxCircuitDirtiness 600
+<span class="comment"># NumPrimaryGuards substitui NumEntryGuards (depreciado em Tor 0.4+)</span>
+NumPrimaryGuards 3
+
+<span class="comment"># Logging mínimo</span>
+Log notice file /var/log/tor/notices.log</code></pre>
+  <pre data-label="bash"><code><span class="comment"># Reiniciar o Tor para aplicar as novas configurações</span>
+sudo systemctl restart tor
+sudo systemctl status tor</code></pre>
+
+  <div class="box amber">
+    <span class="box-label">aviso — proxy transparente</span>
+    <p>As directivas <code>TransPort</code>, <code>DNSPort</code> e <code>AutomapHostsOnResolve</code> servem para redirigir <em>todo</em> o tráfego do sistema por Tor (proxy transparente). <strong>Sozinhas não fazem nada.</strong> Para funcionar exigem regras iptables específicas que redireccione cada pacote para essas portas. Sem essas regras, o tráfego continua a sair directamente. Para uso normal: usa apenas o <strong>Tor Browser</strong> — ele configura correctamente o seu próprio proxy sem regras adicionais.</p>
+  </div>
+
+  <h3>Tor Browser — Configuração Avançada</h3>
+  <div class="box">
+    <span class="box-label">security level</span>
+    <table>
+      <tr><th>Nível</th><th>JavaScript</th><th>Quando usar</th></tr>
+      <tr><td class="hl-amber">Standard</td><td>Activo</td><td>Sites de confiança</td></tr>
+      <tr><td class="hl-amber">Safer</td><td>Desactivo em HTTP</td><td>Uso regular</td></tr>
+      <tr><td class="hl-green">Safest</td><td>Desactivo em tudo</td><td>PADRÃO RECOMENDADO</td></tr>
+    </table>
+  </div>
+
+  <pre data-label="about:config"><code>privacy.resistFingerprinting          → true
+media.peerconnection.enabled          → false  <span class="comment">(WebRTC)</span>
+geo.enabled                           → false
+browser.safebrowsing.enabled          → false  <span class="comment">(contacta Google)</span>
+network.dns.disablePrefetch           → true
+network.prefetch-next                 → false</code></pre>
+
+  <h3>Regras de Comportamento no Tor Browser</h3>
+  <pre data-label="opsec"><code>NUNCA:
+  → Fazer login em contas ligadas à identidade real
+  → Abrir documentos descarregados com aplicações externas
+  → Instalar extensões
+  → Maximizar a janela (é informação de fingerprinting)
+  → Fazer torrents via Tor (UDP não passa pelo Tor)
+
+SEMPRE:
+  → Usar HTTPS
+  → Fechar após sessões sensíveis
+  → New Identity entre contextos diferentes</code></pre>
+
+  <h3>DNS Cifrado com Unbound + DoT</h3>
+  <p>O Unbound é um resolver DNS recursivo que pode encaminhar as tuas consultas por TLS (porta 853), impedindo que o ISP veja os domínios que visitas. Por omissão o Debian usa DNS em claro — este passo cifra-o.</p>
+
+  <h4>Passo 1 — Instalar</h4>
+  <pre data-label="bash"><code>sudo apt install -y unbound
+
+<span class="comment"># Verificar que está activo</span>
+sudo systemctl status unbound</code></pre>
+
+  <h4>Passo 2 — Configurar Unbound com DoT (Quad9)</h4>
+  <p>Este ficheiro não existe ainda — o nano vai criá-lo automaticamente.</p>
+  <pre data-label="bash"><code><span class="comment"># Criar o ficheiro de configuração do Unbound (o nano cria-o automaticamente)</span>
+sudo nano /etc/unbound/unbound.conf.d/privacy.conf
+<span class="comment"># Copia e cola todo o conteúdo abaixo. Guarda: Ctrl+O → Enter. Sai: Ctrl+X.</span></code></pre>
+  <pre data-label="/etc/unbound/unbound.conf.d/privacy.conf"><code>server:
+    interface: 127.0.0.1
+    port: 5335
+    do-ip4: yes
+    do-ip6: no
+    do-udp: yes
+    do-tcp: yes
+
+    hide-identity: yes
+    hide-version: yes
+    harden-glue: yes
+    harden-dnssec-stripped: yes
+    harden-below-nxdomain: yes
+    prefetch: yes
+
+    auto-trust-anchor-file: "/var/lib/unbound/root.key"
+
+    <span class="comment"># OBRIGATÓRIO para verificar certificados TLS dos servidores upstream</span>
+    <span class="comment"># Sem esta linha, as ligações TLS não são autenticadas</span>
+    tls-cert-bundle: "/etc/ssl/certs/ca-certificates.crt"
+
+forward-zone:
+    name: "."
+    forward-tls-upstream: yes
+    <span class="comment"># Quad9 — sem logs, com DNSSEC, bloqueia malware</span>
+    forward-addr: 9.9.9.9@853#dns.quad9.net
+    forward-addr: 149.112.112.112@853#dns.quad9.net</code></pre>
+
+  <h4>Passo 3 — Reiniciar e verificar sintaxe</h4>
+  <pre data-label="bash"><code><span class="comment"># Verificar o ficheiro de configuração antes de reiniciar</span>
+sudo unbound-checkconf
+
+<span class="comment"># Reiniciar o serviço</span>
+sudo systemctl restart unbound
+sudo systemctl status unbound</code></pre>
+
+  <h4>Passo 4 — Configurar o sistema para usar o Unbound</h4>
+  <p>Instalar o Unbound não chega — tens de dizer ao sistema para enviar as consultas DNS para ele (porta 5335 local).</p>
+  <div class="note">O <strong>nano</strong> é um editor de texto que corre directamente no terminal. Quando o abrires, usa as setas do teclado para navegar. Para guardar: carrega <strong>Ctrl+O</strong> e depois <strong>Enter</strong>. Para sair: <strong>Ctrl+X</strong>. Estas instruções aparecem sempre na parte inferior do ecrã.</div>
+  <pre data-label="bash"><code><span class="comment"># Abrir o ficheiro de configuração do DNS do sistema com o editor nano</span>
+sudo nano /etc/systemd/resolved.conf
+
+<span class="comment"># Dentro do ficheiro, localiza a secção [Resolve] e edita ou adiciona estas linhas:</span>
+[Resolve]
+DNS=127.0.0.1:5335
+FallbackDNS=
+DNSStubListener=no
+
+<span class="comment"># Guarda: Ctrl+O → Enter. Sai: Ctrl+X.</span>
+
+<span class="comment"># Reiniciar o resolved para aplicar as alterações</span>
+sudo systemctl restart systemd-resolved</code></pre>
+
+  <h4>Passo 5 — Verificar que está a funcionar</h4>
+  <pre data-label="bash"><code><span class="comment"># Testar resolução via Unbound</span>
+dig @127.0.0.1 -p 5335 debian.org
+
+<span class="comment"># Verificar que o tráfego vai na porta 853 (DoT)</span>
+sudo ss -tnp | grep ":853"
+
+<span class="comment"># Verificar qual DNS o sistema está a usar</span>
+resolvectl status | grep "DNS Server"</code></pre>
+
+  <div class="note">Se desactivaste o IPv6 no sysctl (como recomendado neste guia), o Unbound também precisa de <code>do-ip6: no</code> — já incluído na configuração acima. Sem isso o serviço pode falhar ao arrancar.</div>
+
+  <h3>Mullvad + WireGuard com Kill Switch</h3>
+  <p>O WireGuard é o protocolo VPN usado pelo Mullvad. O kill switch garante que se a VPN cair, o tráfego não sai em claro — bloqueia tudo em vez de falhar silenciosamente.</p>
+
+  <div class="note">
+    Antes de começar, precisas de uma conta Mullvad. Vai a <code>mullvad.net</code> (preferencialmente via Tor Browser), clica em <strong>"Create account"</strong> e o Mullvad gera-te um número de conta de 16 dígitos. Não pede email, nome, ou qualquer outra informação. Para pagar anonimamente: paga em Monero, Bitcoin, ou envia dinheiro físico em envelope para a morada deles na Suécia (instruções na secção "Payment" do site).
+  </div>
+
+  <h4>Passo 1 — Instalar dependências</h4>
+  <pre data-label="bash"><code><span class="comment"># wireguard-tools: ferramentas de linha de comandos (wg, wg-quick)</span>
+<span class="comment"># openresolv: OBRIGATÓRIO para evitar DNS leaks com WireGuard</span>
+sudo apt install -y wireguard-tools openresolv
+
+<span class="comment"># Verificar instalação</span>
+wg --version</code></pre>
+
+  <h4>Passo 2 — Obter o ficheiro de configuração do Mullvad</h4>
+  <pre data-label="procedimento"><code>1. Vai a https://mullvad.net/account (via Tor Browser)
+2. Login com o teu número de conta Mullvad (sem email)
+3. Menu → WireGuard configuration
+4. "Generate key" → escolhe localização (ex: Portugal, Suécia)
+5. Activa "Kill switch" na interface do gerador
+6. Descarrega o ficheiro .conf
+7. Copia-o para /etc/wireguard/</code></pre>
+
+  <pre data-label="bash"><code><span class="comment"># Mover o config para o directório correcto</span>
+sudo mv ~/Downloads/mullvad-pt-lis-001.conf /etc/wireguard/wg0.conf
+sudo chmod 600 /etc/wireguard/wg0.conf
+
+<span class="comment"># Verificar que o ficheiro está protegido (só root pode ler)</span>
+ls -la /etc/wireguard/wg0.conf
+<span class="comment"># deve mostrar: -rw------- 1 root root</span></code></pre>
+
+  <h4>Passo 3 — Verificar/adicionar o Kill Switch ao ficheiro</h4>
+  <div class="note">Se activaste o Kill Switch no gerador do Mullvad (Passo 2), as linhas PostUp/PreDown já estão no ficheiro. Confirma abrindo-o:</div>
+  <pre data-label="bash"><code><span class="comment"># Abrir o ficheiro para verificar — e adicionar o kill switch se não estiver lá</span>
+sudo nano /etc/wireguard/wg0.conf
+<span class="comment"># Procura as linhas PostUp e PreDown na secção [Interface]
+# Se não existirem, adiciona-as conforme abaixo (antes da linha [Peer])
+# Guarda: Ctrl+O → Enter. Sai: Ctrl+X.</span></code></pre>
+  <pre data-label="/etc/wireguard/wg0.conf — secção [Interface]"><code>[Interface]
+PrivateKey = [a-tua-chave-privada — não alteres este valor]
+Address = 10.x.x.x/32
+DNS = 10.64.0.1
+
+<span class="comment"># Kill switch — bloqueia IPv4 E IPv6 fora do túnel se a VPN cair</span>
+<span class="comment"># Se estas linhas já existem no ficheiro, não as duplicas</span>
+PostUp = iptables -I OUTPUT ! -o %i -m mark ! --mark $(wg show %i fwmark) -m addrtype ! --dst-type LOCAL -j REJECT && ip6tables -I OUTPUT ! -o %i -m mark ! --mark $(wg show %i fwmark) -m addrtype ! --dst-type LOCAL -j REJECT
+PreDown = iptables -D OUTPUT ! -o %i -m mark ! --mark $(wg show %i fwmark) -m addrtype ! --dst-type LOCAL -j REJECT && ip6tables -D OUTPUT ! -o %i -m mark ! --mark $(wg show %i fwmark) -m addrtype ! --dst-type LOCAL -j REJECT
+
+[Peer]
+PublicKey = [chave-publica-mullvad — não alteres]
+AllowedIPs = 0.0.0.0/0, ::/0
+Endpoint = [ip-servidor]:51820
+PersistentKeepalive = 25</code></pre>
+
+  <h4>Passo 4 — Ligar, testar e activar no arranque</h4>
+  <pre data-label="bash"><code><span class="comment"># Ligar a VPN</span>
+sudo wg-quick up wg0
+
+<span class="comment"># Verificar que está activa e o IP de saída mudou</span>
+wg show
+curl https://am.i.mullvad.net/connected
+
+<span class="comment"># Activar no arranque do sistema</span>
+sudo systemctl enable wg-quick@wg0
+
+<span class="comment"># Desligar manualmente quando necessário</span>
+sudo wg-quick down wg0</code></pre>
+
+  <div class="warning">Se usas o kill switch e o túnel cair, a internet fica completamente bloqueada até voltares a ligar a VPN — este é o comportamento correcto. Para aceder temporariamente à rede local (ex: impressora), adiciona <code>! -d 192.168.1.0/24</code> às regras PostUp/PreDown, antes do <code>-j REJECT</code>.</div>
+
+  <h3>VPN + Tor: A Ordem Importa</h3>
+  <div class="box">
+    <span class="box-label">configuração recomendada</span>
+    <pre><code>VPN → Tor (recomendado):
+Tu → VPN → Guard Node → Middle → Exit → Destino
+ISP vê VPN, não vê Tor.
+Guard Node vê IP da VPN, não o teu IP real.</code></pre>
+  </div>
+
+  <h3>Onion Service — Configurar o Teu</h3>
+  <p>Um onion service é o teu endereço na rede Tor — um endereço <code>.onion</code> que só funciona dentro do Tor. Para activá-lo, adiciona estas linhas ao ficheiro de configuração do Tor que já editaste anteriormente:</p>
+  <pre data-label="bash"><code><span class="comment"># Abrir o torrc para adicionar as linhas do onion service no fim do ficheiro</span>
+sudo nano /etc/tor/torrc
+<span class="comment"># Vai ao fim (Ctrl+End) e adiciona as linhas abaixo.
+# Guarda: Ctrl+O → Enter. Sai: Ctrl+X.</span></code></pre>
+  <pre data-label="/etc/tor/torrc — adicionar no fim"><code>HiddenServiceDir /var/lib/tor/my-onion-service/
+HiddenServicePort 80 127.0.0.1:80
+HiddenServiceVersion 3</code></pre>
+  <pre data-label="bash"><code>sudo systemctl restart tor
+
+<span class="comment"># Ver o teu endereço .onion (criado automaticamente após o restart)</span>
+sudo cat /var/lib/tor/my-onion-service/hostname
+
+<span class="comment"># Backup das chaves (a tua identidade na rede Tor — sem elas perdes o endereço)</span>
+sudo tar -czf - /var/lib/tor/my-onion-service/ \
+  | gpg --symmetric --cipher-algo AES256 \
+  -o ~/backup-onion-keys-$(date +%Y%m%d).tar.gz.gpg</code></pre>
+
+  <h3>Instalar e Configurar nginx</h3>
+  <p>O nginx é o servidor web que serve o conteúdo do teu onion service. Tem de estar configurado para aceitar ligações <em>apenas</em> em localhost — nunca exposto directamente à internet.</p>
+
+  <h4>Passo 1 — Instalar</h4>
+  <pre data-label="bash"><code>sudo apt install -y nginx
+
+<span class="comment"># Verificar que arrancou</span>
+sudo systemctl status nginx
+sudo nginx -v</code></pre>
+
+  <h4>Passo 2 — Criar o ficheiro de configuração do site</h4>
+  <pre data-label="bash"><code><span class="comment"># Criar o ficheiro de configuração com o nano (o nano cria-o automaticamente)</span>
+sudo nano /etc/nginx/sites-available/onion
+<span class="comment"># Copia e cola todo o conteúdo abaixo. Guarda: Ctrl+O → Enter. Sai: Ctrl+X.</span></code></pre>
+  <pre data-label="/etc/nginx/sites-available/onion"><code>server {
+    <span class="comment"># CRÍTICO: só ouve em localhost — nunca em 0.0.0.0</span>
+    listen 127.0.0.1:80;
+    server_name localhost;
+
+    root /var/www/onion;
+    index index.html;
+
+    <span class="comment"># Cabeçalhos de segurança</span>
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Content-Security-Policy "default-src 'self'" always;
+
+    <span class="comment"># Não revelar versão do nginx em erros</span>
+    server_tokens off;
+
+    <span class="comment"># Logs mínimos — sem IPs (todos são 127.0.0.1 via Tor)</span>
+    access_log /var/log/nginx/onion_access.log;
+    error_log  /var/log/nginx/onion_error.log warn;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}</code></pre>
+    <span class="comment"># CRÍTICO: só ouve em localhost — nunca em 0.0.0.0</span>
+    listen 127.0.0.1:80;
+    server_name localhost;
+
+    root /var/www/onion;
+    index index.html;
+
+    <span class="comment"># Cabeçalhos de segurança</span>
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Content-Security-Policy "default-src 'self'" always;
+
+    <span class="comment"># Não revelar versão do nginx em erros</span>
+    server_tokens off;
+
+    <span class="comment"># Logs mínimos — sem IPs (todos são 127.0.0.1 via Tor)</span>
+    access_log /var/log/nginx/onion_access.log;
+    error_log  /var/log/nginx/onion_error.log warn;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}</code></pre>
+
+  <h4>Passo 3 — Activar e testar</h4>
+  <pre data-label="bash"><code><span class="comment"># Criar directório para o conteúdo do site</span>
+sudo mkdir -p /var/www/onion
+echo "&lt;h1&gt;Onion Service activo&lt;/h1&gt;" | sudo tee /var/www/onion/index.html
+
+<span class="comment"># Activar o site (desactiva o site padrão)</span>
+sudo ln -s /etc/nginx/sites-available/onion /etc/nginx/sites-enabled/onion
+sudo rm -f /etc/nginx/sites-enabled/default
+
+<span class="comment"># Verificar sintaxe da configuração ANTES de reiniciar</span>
+sudo nginx -t
+<span class="comment"># deve responder: syntax is ok / test is successful</span>
+
+<span class="comment"># Reiniciar e activar no arranque</span>
+sudo systemctl restart nginx
+sudo systemctl enable nginx
+
+<span class="comment"># Confirmar que só ouve em localhost (127.0.0.1:80)</span>
+sudo ss -tnlp | grep nginx
+<span class="comment"># deve mostrar: 127.0.0.1:80 — NÃO 0.0.0.0:80</span></code></pre>
+
+  <div class="warning">Garante que o nginx só aceita ligações em 127.0.0.1:80. Zero portas expostas para o exterior.</div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     BLOCO 4 — COMUNICAÇÕES CIFRADAS E PAGAMENTOS
+═══════════════════════════════════════════════════════════ -->
+<section class="block" id="b4">
+  <div class="block-header">
+    <span class="block-num">[ BLOCO 04 ]</span>
+    <h2 class="block-title">Comunicações Cifradas &amp; Pagamentos Anónimos</h2>
+  </div>
+
+  <div class="box">
+    <span class="box-label">pressuposto fundamental</span>
+    <p>Assume que tudo o que não cifraste foi lido. Não como possibilidade — como facto operacional.</p>
+  </div>
+
+  <h3>Signal — Configuração Correcta</h3>
+  <pre data-label="bash"><code><span class="comment"># Passo 1 — Instalar a chave de assinatura do Signal</span>
+wget -O- https://updates.signal.org/desktop/apt/keys.asc \
+  | gpg --dearmor > signal-desktop-keyring.gpg
+cat signal-desktop-keyring.gpg \
+  | sudo tee /usr/share/keyrings/signal-desktop-keyring.gpg > /dev/null
+
+<span class="comment"># Passo 2 — Adicionar o repositório oficial (formato moderno .sources)</span>
+wget -O signal-desktop.sources \
+  https://updates.signal.org/static/desktop/apt/signal-desktop.sources
+cat signal-desktop.sources \
+  | sudo tee /etc/apt/sources.list.d/signal-desktop.sources > /dev/null
+
+<span class="comment"># Passo 3 — Instalar</span>
+sudo apt update && sudo apt install -y signal-desktop</code></pre>
+
+  <pre data-label="configuração"><code>Preferências → Privacidade:
+  [✓] Mensagens que desaparecem — 1 semana padrão / 1 hora alto risco
+  [✓] Screen lock + Screen security
+  [ ] Read receipts — DESACTIVAR
+  [ ] Typing indicators — DESACTIVAR
+  [ ] Link previews — DESACTIVAR
+
+Notificações:
+  Conteúdo: "Sem nome ou mensagem"</code></pre>
+
+  <h3>Session — Sem Número de Telefone</h3>
+  <table>
+    <tr><th></th><th>Signal</th><th>Session</th></tr>
+    <tr><td>Identificador</td><td>Número telefone</td><td class="hl-green">ID aleatório</td></tr>
+    <tr><td>Rede</td><td>Servidores Signal</td><td class="hl-green">Descentralizada</td></tr>
+    <tr><td>PFS</td><td class="hl-green">Sim</td><td class="hl-amber">Não (trade-off)</td></tr>
+    <tr><td>Sem conta</td><td class="hl-red">Não</td><td class="hl-green">Sim</td></tr>
+  </table>
+
+  <h3>Briar — Sem Internet</h3>
+  <p>O Briar não depende de servidor central. As mensagens sincronizam directamente entre dispositivos por Bluetooth, Wi-Fi local, ou Tor quando há internet. É a ferramenta certa para situações em que a rede está monitorizada, cortada, ou inacessível.</p>
+
+  <h4>Instalar Briar Desktop no Debian</h4>
+  <div class="note">O Briar Desktop (versão 0.6.5-beta, Fevereiro 2026) não está nos repositórios Debian. Instala-se a partir do site oficial. O URL de download muda a cada versão — vai sempre ao site para obter o link actual.</div>
+
+  <pre data-label="bash"><code><span class="comment"># Passo 1 — Ir ao site oficial:</span>
+<span class="comment"># https://briarproject.org/download-briar-desktop/</span>
+<span class="comment"># Nessa página, procura: "Debian stable (bookworm) and compatible .deb"</span>
+<span class="comment"># (o Bookworm .deb funciona no Trixie)</span>
+<span class="comment"># Copia o link de download e descarrega:</span>
+cd ~/Downloads
+wget [colar-aqui-o-link-do-site-oficial]
+
+<span class="comment"># Passo 2 — Verificar o hash SHA-256 (está publicado na mesma página)</span>
+<span class="comment"># O hash do Bookworm .deb da versão 0.6.5-beta é:</span>
+<span class="comment"># 902a150b1584bbd688f8eb9579d9419c3a163342402a42f8ec853b207bebd890</span>
+sha256sum briar-desktop-debian-bookworm-0.6.5-beta.deb
+<span class="comment"># Compara o resultado com o hash publicado no site — têm de ser iguais</span>
+
+<span class="comment"># Passo 3 — Instalar (apt resolve dependências automaticamente)</span>
+sudo apt install -y ./briar-desktop-debian-bookworm-0.6.5-beta.deb
+
+<span class="comment"># Passo 4 — Lançar</span>
+briar-desktop</code></pre>
+
+  <div class="note">O Briar Desktop está em beta. Existe uma alternativa estável via <strong>Flatpak</strong>, mas o Flatpak não vem instalado por omissão no Debian — tens de o instalar primeiro:</div>
+
+  <pre data-label="bash"><code><span class="comment"># Alternativa via Flatpak (versão estável)</span>
+
+<span class="comment"># Passo 1 — Instalar o Flatpak no sistema</span>
+sudo apt install -y flatpak
+
+<span class="comment"># Passo 2 — Adicionar o repositório Flathub (catálogo oficial de apps Flatpak)</span>
+sudo flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+
+<span class="comment"># Passo 3 — Reiniciar a sessão (logout/login) para o Flatpak ficar reconhecido</span>
+<span class="comment"># Depois do login, instalar o Briar:</span>
+flatpak install flathub org.briarproject.Briar
+
+<span class="comment"># Passo 4 — Lançar</span>
+flatpak run org.briarproject.Briar</code></pre>
+
+  <pre data-label="modos de ligação"><code>1. Bluetooth    → comunicação directa, ~10-100m, sem internet
+2. Wi-Fi Direct → na mesma rede local, sem internet
+3. Tor          → quando internet disponível (automático)
+
+QUANDO USAR: protestos, desastres, rede monitorizada,
+             comunicação local em grupo pequeno
+
+NOTAS:
+→ Cria conta sem número de telefone nem email
+→ Adicionar contactos presencialmente via QR code (mais seguro)
+→ As mensagens são armazenadas localmente, cifradas
+→ Se apagas a app perdes tudo — sem backup em servidor</code></pre>
+
+  <h3>GPG / PGP — Do Zero ao Uso Correcto</h3>
+
+  <h4>Gerar Par de Chaves</h4>
+  <pre data-label="bash"><code><span class="comment"># Gerar chave mestra (só certificação)</span>
+gpg --expert --full-generate-key
+<span class="comment"># Tipo: (8) RSA → desactiva Sign e Encrypt → só Certify
+# Tamanho: 4096
+# Expiração: 2y
+# Nome: pseudónimo — NÃO o teu nome real</span>
+
+<span class="comment"># Após criar a chave, listar as chaves para obter o teu KEY_ID</span>
+gpg --list-keys
+<span class="comment"># O resultado mostra uma linha como:
+#   pub   rsa4096 2025-01-01 [C] [expires: 2027-01-01]
+#         AABBCCDDEEFF00112233445566778899AABBCCDD  ← este é o teu KEY_ID (fingerprint completo)
+#
+# Copia esse valor de 40 caracteres e guarda-o.
+# Nos comandos seguintes, substitui KEY_ID por esse valor.</span>
+KEY_ID="AABBCCDDEEFF00112233445566778899AABBCCDD"  <span class="comment"># ← substitui pelo teu</span>
+
+<span class="comment"># Adicionar subchaves</span>
+gpg --expert --edit-key $KEY_ID
+gpg> addkey  <span class="comment"># → (4) RSA sign only, 4096, 1y</span>
+gpg> addkey  <span class="comment"># → (6) RSA encrypt only, 4096, 1y</span>
+gpg> addkey  <span class="comment"># → (8) RSA auth only, 4096, 1y</span>
+gpg> save</code></pre>
+
+  <h4>Proteger a Chave Mestra</h4>
+  <pre data-label="bash"><code><span class="comment"># Exportar e cifrar backup da chave mestra</span>
+gpg --export-secret-keys --armor $KEY_ID \
+  > ~/backup-gpg-master-$(date +%Y%m%d).asc
+gpg --symmetric --cipher-algo AES256 ~/backup-gpg-master-$(date +%Y%m%d).asc
+
+<span class="comment"># Remover chave mestra do keyring activo</span>
+gpg --export-secret-subkeys $KEY_ID > /tmp/subkeys.gpg
+gpg --delete-secret-key $KEY_ID
+gpg --import /tmp/subkeys.gpg
+rm -f /tmp/subkeys.gpg
+
+<span class="comment"># Verificar: sec# significa chave mestra offline (correcto)</span>
+gpg --list-secret-keys</code></pre>
+
+  <h4>Criar Certificado de Revogação</h4>
+  <pre data-label="bash"><code><span class="comment"># Gerar ANTES de precisar</span>
+gpg --generate-revocation $KEY_ID > ~/revoke-$KEY_ID.asc
+<span class="comment"># Guardar com a chave mestra em backup offline</span></code></pre>
+
+  <h3>Pagamentos Anónimos</h3>
+  <div class="box">
+    <span class="box-label">espectro de privacidade</span>
+    <pre><code>MENOS PRIVADO ←────────────────────────────→ MAIS PRIVADO
+
+Cartão → PayPal → Bitcoin → Monero → Dinheiro Físico
+(rastreável   (vinculado  (pseudo-   (privacidade  (sem registo
+ completamente) a conta)   auditável)  por defeito)  digital)</code></pre>
+  </div>
+
+  <h4>Monero — Privacidade por Defeito</h4>
+  <table>
+    <tr><th>Propriedade</th><th>O que faz</th></tr>
+    <tr><td class="hl-green">Ring Signatures</td><td>Mistura a tua assinatura com outras — remetente indistinguível</td></tr>
+    <tr><td class="hl-green">Stealth Addresses</td><td>Cada transacção gera endereço único descartável</td></tr>
+    <tr><td class="hl-green">RingCT</td><td>Os valores das transacções são cifrados</td></tr>
+  </table>
+
+  <div class="warning">O Monero NÃO está nos repositórios Debian. <code>apt install monero</code> falha com "Package not found". Instalar sempre a partir do site oficial com verificação GPG obrigatória.</div>
+
+  <pre data-label="bash"><code><span class="comment"># Passo 1 — Importar chave GPG do projecto Monero</span>
+<span class="comment"># Fingerprint (binaryFate): 81AC591FE9C4B65C5806AFC3F0AF4D462A0BDF92</span>
+wget -O /tmp/binaryFate.asc \
+  https://raw.githubusercontent.com/monero-project/monero/master/utils/gpg_keys/binaryFate.asc
+gpg --import /tmp/binaryFate.asc
+gpg --fingerprint 81AC591FE9C4B65C5806AFC3F0AF4D462A0BDF92
+<span class="comment"># Confirma visualmente a fingerprint antes de continuar</span>
+
+<span class="comment"># Passo 2 — Ver a versão actual em: https://www.getmonero.org/downloads/</span>
+<span class="comment"># A versão CLI actual em Abril 2026 é v0.18.4.6 (Fluorine Fermi).</span>
+<span class="comment"># Verifica sempre o site oficial — a versão pode ter mudado.</span>
+cd ~/Downloads
+MONERO_VERSION="v0.18.4.6"  <span class="comment"># ← substitui pela versão actual no site oficial</span>
+
+wget https://downloads.getmonero.org/cli/monero-linux-x64-${MONERO_VERSION}.tar.bz2
+
+<span class="comment"># Passo 3 — Descarregar a lista oficial de hashes (assinada por GPG)</span>
+wget https://www.getmonero.org/downloads/hashes.txt
+
+<span class="comment"># Verificar a assinatura GPG da lista de hashes</span>
+gpg --verify hashes.txt
+<span class="comment"># OBRIGATÓRIO: a resposta deve incluir "Good signature from binaryFate"</span>
+<span class="comment"># Se mostrar "BAD signature": apaga tudo, o ficheiro está comprometido</span>
+
+<span class="comment"># Passo 4 — Comparar o hash do ficheiro descarregado com o publicado em hashes.txt</span>
+sha256sum monero-linux-x64-${MONERO_VERSION}.tar.bz2
+<span class="comment"># Procura essa linha em hashes.txt e confirma que os hashes são iguais</span>
+grep "monero-linux-x64-${MONERO_VERSION}" hashes.txt
+
+<span class="comment"># Passo 5 — Extrair e copiar binários</span>
+tar -xjf monero-linux-x64-${MONERO_VERSION}.tar.bz2
+cd monero-x86_64-linux-gnu-${MONERO_VERSION}/
+sudo cp monerod monero-wallet-cli /usr/local/bin/
+
+<span class="comment"># Verificar que os binários estão acessíveis</span>
+monerod --version
+monero-wallet-cli --version</code></pre>
+
+  <h4>Comprar Monero Anonimamente</h4>
+  <ul>
+    <li><strong>Haveno (P2P, sem KYC):</strong> exchange descentralizada para XMR, fork do Bisq, corre sobre Tor. Principal alternativa desde o fecho do LocalMonero em 2024. Instância principal: <code>haveno-reto</code> — <code>haveno.exchange</code></li>
+    <li><strong>Bisq:</strong> exchange descentralizada P2P (BTC/XMR e outros), sem KYC, sem servidor central, corre sobre Tor por omissão — <code>bisq.network</code></li>
+    <li><strong>Dinheiro físico → encontros presenciais:</strong> comunidades Monero locais, fóruns dedicados com reputação verificável. Sem registo, sem historial digital.</li>
+    <li><strong>Nota:</strong> o LocalMonero fechou definitivamente em Novembro de 2024. Qualquer referência a ele em guias antigos está desactualizada.</li>
+  </ul>
+
+  <h4>Serviços que Aceitam Monero</h4>
+  <table>
+    <tr><th>Serviço</th><th>Propósito</th><th>KYC</th></tr>
+    <tr><td>Mullvad VPN</td><td>VPN anónima</td><td class="hl-green">Não</td></tr>
+    <tr><td>IVPN</td><td>VPN anónima</td><td class="hl-green">Não</td></tr>
+    <tr><td>njalla.net</td><td>Domínios anónimos</td><td class="hl-green">Não</td></tr>
+    <tr><td>1984.hosting</td><td>Hosting Islândia</td><td class="hl-green">Não</td></tr>
+    <tr><td>FlokiNET</td><td>Hosting fora 14 Eyes</td><td class="hl-green">Não</td></tr>
+    <tr><td>Haveno</td><td>Exchange XMR P2P</td><td class="hl-green">Não</td></tr>
+  </table>
+
+  <h3>O Que NUNCA Dizer em Qualquer Canal</h3>
+  <pre data-label="opsec absoluto"><code>NUNCA:
+  → Localização real em canais digitais, mesmo cifrados
+  → Associar pseudónimo a nome real, morada, emprego
+  → Revelar informação sobre terceiros sem consentimento
+  → Detalhes únicos que só tu conheces (eventos, datas, locais)
+  → Padrões de horário ("só disponível depois das 18h")
+  → Nada importante quando estás sob pressão emocional</code></pre>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     BLOCO 5 — GESTÃO DE IDENTIDADE
+═══════════════════════════════════════════════════════════ -->
+<section class="block" id="b5">
+  <div class="block-header">
+    <span class="block-num">[ BLOCO 05 ]</span>
+    <h2 class="block-title">Gestão de Identidade e Metadados</h2>
+  </div>
+
+  <h3>Modelo de Três Camadas</h3>
+  <div class="box">
+    <span class="box-label">compartimentação</span>
+    <table>
+      <tr><th>Camada</th><th>Uso</th><th>Digital</th></tr>
+      <tr>
+        <td class="hl-red">1 — Real</td>
+        <td>Obrigações legais, saúde, família</td>
+        <td>Mínimo possível</td>
+      </tr>
+      <tr>
+        <td class="hl-amber">2 — Pública</td>
+        <td>Trabalho, publicações, presença controlada</td>
+        <td>Deliberada, auditada</td>
+      </tr>
+      <tr>
+        <td class="hl-green">3 — Operacional</td>
+        <td>Actividades de alto risco</td>
+        <td>Criada e descartada por operação</td>
+      </tr>
+    </table>
+  </div>
+
+  <h3>Regras de Estanquidade</h3>
+  <pre data-label="nunca cruzar"><code>→ Não uses o mesmo dispositivo para camadas diferentes
+→ Não uses a mesma rede para identidades diferentes
+→ Não reutilizes passwords, usernames, ou padrões de escrita
+→ Não acedas a contas de camadas diferentes na mesma sessão
+→ Não menciones numa camada elementos de outra
+→ Não uses o mesmo email de recuperação
+→ Não pagas serviços de uma camada com métodos da outra</code></pre>
+
+  <h3>Stylometry — A Ameaça que Não Podes Cifrar</h3>
+  <p>O teu estilo de escrita é uma impressão digital. Comprimento de frases, vocabulário preferido, erros ortográficos padrão, pontuação, marcadores de discurso — tudo é analisável estatisticamente.</p>
+  <p><strong>Caso real:</strong> J.K. Rowling foi identificada em semanas como "Robert Galbraith" por análise estatística de estilo. Sem nenhuma ligação técnica — apenas escrita.</p>
+
+  <h4>Contramedida: Intermediário de IA Local</h4>
+  <div class="warning">O Ollama NÃO está nos repositórios Debian. <code>apt install ollama</code> falha. Instalar com o método abaixo — descarregar e verificar antes de executar.</div>
+  <pre data-label="bash"><code><span class="comment"># Passo 1 — Descarregar o instalador sem o executar ainda</span>
+curl -fsSL https://ollama.com/install.sh -o /tmp/install-ollama.sh
+
+<span class="comment"># Passo 2 — LEIA o script antes de executar (boa prática de segurança)</span>
+less /tmp/install-ollama.sh
+
+<span class="comment"># Passo 3 — Executar a instalação</span>
+bash /tmp/install-ollama.sh
+
+<span class="comment"># Passo 4 — Descarregar modelo local (mistral: ~4GB)</span>
+ollama pull mistral
+
+<span class="comment"># Passo 5 — Usar para reescrita anónima de texto</span>
+ollama run mistral "Reescreve o seguinte texto alterando \
+completamente o estilo de escrita, tornando-o irreconhecível: [texto]"
+
+<span class="comment"># Todo o processamento é local — o texto nunca sai do teu computador</span></code></pre>
+
+  <h3>Metadados de Ficheiros</h3>
+  <p>Imagens, PDFs e documentos carregam frequentemente metadados invisíveis: coordenadas GPS, modelo do telemóvel, data e hora, software usado, nome de utilizador do computador. Antes de partilhares qualquer ficheiro, remove esses dados.</p>
+  <pre data-label="bash"><code><span class="comment"># Instalar o exiftool (no Debian o package chama-se libimage-exiftool-perl)</span>
+sudo apt install -y libimage-exiftool-perl
+
+<span class="comment"># Ver metadados de uma imagem</span>
+exiftool fotografia.jpg
+
+<span class="comment"># Remover TODOS os metadados da imagem</span>
+exiftool -all= -overwrite_original fotografia.jpg
+
+<span class="comment"># mat2 — suporta PDF, Office, imagens, áudio, vídeo</span>
+sudo apt install -y mat2
+mat2 documento.pdf
+mat2 --inplace /pasta/de/documentos/</code></pre>
+
+  <h3>MAC Spoofing Automático</h3>
+  <p>O endereço MAC é um identificador único da tua placa de rede — permite rastrear a que redes te ligaste. O macchanger substitui-o por um endereço aleatório em cada arranque.</p>
+  <pre data-label="bash"><code>sudo apt install -y macchanger
+
+<span class="comment"># Teste manual — ver o MAC actual e alterar para aleatório</span>
+<span class="comment"># (substitui eth0 pela tua interface — vê com: ip link show)</span>
+sudo macchanger -r eth0</code></pre>
+
+  <p>Para que o MAC seja alterado automaticamente em cada arranque, cria um serviço systemd:</p>
+  <pre data-label="bash"><code><span class="comment"># Criar o ficheiro de serviço com o nano</span>
+sudo nano /etc/systemd/system/macspoof@.service
+
+<span class="comment"># Copia e cola o conteúdo abaixo. Guarda: Ctrl+O → Enter. Sai: Ctrl+X.</span></code></pre>
+  <pre data-label="/etc/systemd/system/macspoof@.service"><code>[Unit]
+Description=MAC address spoofing para %I
+Before=network-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/macchanger -r %I
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target</code></pre>
+
+  <pre data-label="bash"><code><span class="comment"># Após guardar o ficheiro, recarregar o systemd para reconhecer o novo serviço</span>
+sudo systemctl daemon-reload
+
+<span class="comment"># IMPORTANTE: os nomes das interfaces variam por máquina.</span>
+<span class="comment"># Ver os nomes exactos das tuas interfaces ANTES de activar:</span>
+ip link show
+<span class="comment"># Exemplo de output típico:
+#   2: enp0s31f6: (Ethernet)      ← usa este nome, NÃO "eth0"
+#   3: wlp3s0: (WiFi)             ← usa este nome, NÃO "wlan0"</span>
+
+<span class="comment"># Activar o serviço para CADA interface — substitui pelos nomes que viste acima</span>
+<span class="comment"># Exemplo para uma máquina com Ethernet "enp0s31f6" e WiFi "wlp3s0":</span>
+sudo systemctl enable macspoof@enp0s31f6
+sudo systemctl enable macspoof@wlp3s0
+
+<span class="comment"># Verificar que ficou activo</span>
+sudo systemctl status macspoof@enp0s31f6
+sudo systemctl status macspoof@wlp3s0</code></pre>
+
+  <h3>Auditoria da Tua Presença Digital</h3>
+  <pre data-label="google dorks (via Tor)"><code>"nome completo"
+"teu@email.com"
+"912345678" OR "+351912345678"
+"nome completo" filetype:pdf OR filetype:doc
+"nome" site:linkedin.com OR site:facebook.com OR site:github.com</code></pre>
+
+  <div class="note">Na UE tens direito ao apagamento (RGPD Art. 17). Prazo legal: 30 dias para resposta. Reclamações à CNPD: https://www.cnpd.pt</div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     BLOCO 6 — HARDENING FÍSICO
+═══════════════════════════════════════════════════════════ -->
+<section class="block" id="b6">
+  <div class="block-header">
+    <span class="block-num">[ BLOCO 06 ]</span>
+    <h2 class="block-title">Hardening do Ambiente Físico</h2>
+  </div>
+
+  <div class="warning">A segurança digital colapsa perante uma câmara a olhar para o teclado. Um adversário com acesso físico tem, para efeitos práticos, acesso a tudo.</div>
+
+  <h3>Cold Boot Attack</h3>
+  <p>A RAM não perde dados instantaneamente quando a alimentação é cortada. A dados persistem segundos à temperatura normal, minutos a temperatura reduzida. Adversário pode ler chaves LUKS directamente da RAM.</p>
+
+  <h4>Mitigação</h4>
+  <pre data-label="bash"><code><span class="comment"># Hibernate em vez de Suspend (escreve para disco cifrado e desliga)</span>
+sudo systemctl hibernate
+
+<span class="comment"># Configurar hibernate automático após 5 minutos</span>
+<span class="comment"># Abrir o ficheiro logind.conf com o editor nano</span>
+sudo nano /etc/systemd/logind.conf
+<span class="comment"># Localizar ou adicionar estas linhas (remover o # do início para as activar):
+#   IdleAction=hibernate
+#   IdleActionSec=300
+# Guarda: Ctrl+O → Enter. Sai: Ctrl+X.</span>
+
+<span class="comment"># Aplicar alterações</span>
+sudo systemctl restart systemd-logind</code></pre>
+
+  <div class="warning">
+    <strong>LUKS com TPM (avançado, opcional):</strong> permite que o disco abra automaticamente sem passphrase, mas só naquele hardware específico. Se o hardware mudar, o disco fica inacessível. Configurar mal pode fazer com que o sistema deixe de arrancar. Só usar com backup completo testado e se entendes o que estás a fazer.
+  </div>
+  <pre data-label="bash"><code><span class="comment"># LUKS com TPM — ATENÇÃO: pode quebrar o boot se mal configurado</span>
+sudo apt install -y clevis clevis-tpm2 clevis-luks
+
+<span class="comment"># Substitui /dev/sda3 pela tua partição LUKS real (verifica com lsblk)</span>
+sudo clevis luks bind -d /dev/sda3 tpm2 '{"pcr_ids":"7"}'</code></pre>
+
+  <h3>Evil Maid Attack</h3>
+  <p>Adversário com acesso breve substitui o bootloader por versão que captura a tua passphrase LUKS. A partição <code>/boot</code> não está cifrada — é acessível a qualquer pessoa com acesso físico.</p>
+
+  <h4>Detecção</h4>
+  <pre data-label="bash"><code><span class="comment"># Selos físicos nos parafusos do chassis</span>
+<span class="comment"># Fotografia antes de deixar o dispositivo sem supervisão</span>
+
+<span class="comment"># Hash do bootloader antes de viajar</span>
+sudo sha256sum /boot/grub/grub.cfg \
+               /boot/initrd.img-* \
+               /boot/vmlinuz-* \
+  > ~/checksums-boot-$(date +%Y%m%d).sha256
+
+<span class="comment"># Comparar ao regressar</span>
+sha256sum -c ~/checksums-boot-[data].sha256</code></pre>
+
+  <h3>VeraCrypt — Deniability Plausível</h3>
+  <p>O VeraCrypt cria volumes cifrados com uma propriedade única: o <strong>volume oculto</strong>. O mesmo ficheiro tem dois compartimentos, cada um com a sua password. Sob coerção entregas a password do exterior (decoy). O adversário não tem como provar que existe um volume interior.</p>
+
+  <div class="warning">O VeraCrypt NÃO está nos repositórios Debian. Instala-se a partir do site oficial.</div>
+
+  <h4>Passo 1 — Instalar VeraCrypt</h4>
+  <pre data-label="bash"><code><span class="comment"># Ir ao site oficial para confirmar a versão actual: https://veracrypt.fr/en/Downloads.html</span>
+<span class="comment"># A versão actual é 1.26.24 (Maio 2025) — verifica se saiu uma mais recente.</span>
+<span class="comment"># Para Debian 13 Trixie usa o pacote específico "Debian 13" (amd64).</span>
+cd ~/Downloads
+
+<span class="comment"># Descarregar o pacote .deb para Debian 13 e a sua assinatura PGP</span>
+wget https://launchpad.net/veracrypt/trunk/1.26.24/+download/veracrypt-1.26.24-Debian-13-amd64.deb
+wget https://launchpad.net/veracrypt/trunk/1.26.24/+download/veracrypt-1.26.24-Debian-13-amd64.deb.sig
+
+<span class="comment"># Importar a chave PGP do VeraCrypt (fingerprint: 5069A233D55A0EEB174A5FC3821ACD02680D16DE)</span>
+gpg --keyserver hkps://keys.openpgp.org \
+    --recv-keys 5069A233D55A0EEB174A5FC3821ACD02680D16DE
+gpg --fingerprint 5069A233D55A0EEB174A5FC3821ACD02680D16DE
+<span class="comment"># Confirma visualmente a fingerprint antes de continuar</span>
+
+<span class="comment"># Verificar assinatura do pacote</span>
+gpg --verify veracrypt-1.26.24-Debian-13-amd64.deb.sig \
+             veracrypt-1.26.24-Debian-13-amd64.deb
+<span class="comment"># Deve mostrar: Good signature from "VeraCrypt Team"</span>
+
+<span class="comment"># Instalar — o apt resolve as dependências automaticamente</span>
+sudo apt install -y ./veracrypt-1.26.24-Debian-13-amd64.deb
+
+<span class="comment"># Verificar instalação</span>
+veracrypt --version</code></pre>
+
+  <h4>Passo 2 — Criar volume exterior (decoy)</h4>
+  <p>O processo no modo texto é interactivo — responde às perguntas conforme indicado abaixo.</p>
+  <pre data-label="bash"><code><span class="comment"># Iniciar o assistente de criação em modo texto</span>
+veracrypt --text --create ~/volume.vc
+
+<span class="comment"># O programa pergunta:</span>
+<span class="comment"># Volume type: 1) Normal   ← escolhe 1 (volume exterior/decoy primeiro)</span>
+<span class="comment"># Encryption: 1) AES       ← escolhe 1</span>
+<span class="comment"># Hash: 1) SHA-512          ← escolhe 1</span>
+<span class="comment"># Volume size: 2G           ← tamanho total do ficheiro</span>
+<span class="comment"># Filesystem: 5) Linux Ext4 ← escolhe 5</span>
+<span class="comment"># Password: [password-exterior-decoy]</span>
+<span class="comment"># Move o rato para gerar entropia quando pedido</span></code></pre>
+
+  <h4>Passo 3 — Criar volume oculto dentro do exterior</h4>
+  <pre data-label="bash"><code><span class="comment"># Criar o volume oculto dentro do mesmo ficheiro</span>
+veracrypt --text --create ~/volume.vc
+
+<span class="comment"># O programa pergunta:</span>
+<span class="comment"># Volume type: 2) Hidden    ← escolhe 2</span>
+<span class="comment"># O VeraCrypt pede a password do volume exterior (para protegê-lo)</span>
+<span class="comment"># Encryption: 1) AES</span>
+<span class="comment"># Hash: 1) SHA-512</span>
+<span class="comment"># Hidden volume size: 1G  ← tem de ser menor que o exterior</span>
+<span class="comment"># Filesystem: 5) Linux Ext4</span>
+<span class="comment"># Password: [password-real-nunca-entregues]</span></code></pre>
+
+  <h4>Passo 4 — Montar e usar</h4>
+  <pre data-label="bash"><code><span class="comment"># Montar — o VeraCrypt escolhe o volume consoante a password que dás</span>
+sudo mkdir -p /mnt/veracrypt1
+
+<span class="comment"># Montar volume exterior (decoy) — com password-exterior-decoy</span>
+veracrypt --text ~/volume.vc /mnt/veracrypt1
+
+<span class="comment"># Montar volume oculto (dados reais) — com password-real</span>
+veracrypt --text ~/volume.vc /mnt/veracrypt1
+
+<span class="comment"># Desmontar</span>
+veracrypt --text --dismount /mnt/veracrypt1</code></pre>
+
+  <div class="note">O volume exterior <strong>deve ter conteúdo credível</strong>: documentos pessoais inócuos, fotos, uma carteira cripto com saldo simbólico. Um volume exterior vazio não é convincente sob coerção.</div>
+
+  <div class="warning">O VeraCrypt em Linux não cifra a partição de sistema (só o LUKS faz isso). Usa-o para containers de ficheiros e volumes externos — não para substituir o LUKS.</div>
+
+  <h3>Destruição Segura de Dados</h3>
+  <pre data-label="bash"><code>sudo apt install -y secure-delete
+
+<span class="comment"># Apagar ficheiro com sobrescrita</span>
+srm -vz ficheiro-sensivel.txt
+
+<span class="comment"># HDD — sobrescrita completa (1 passagem aleatória)</span>
+sudo dd if=/dev/urandom of=/dev/sdX bs=4M status=progress
+
+<span class="comment"># SSD — ATA Secure Erase (mais eficaz que dd)</span>
+sudo apt install -y hdparm
+sudo hdparm --security-set-pass senha /dev/sdX
+sudo hdparm --security-erase senha /dev/sdX
+
+<span class="comment"># NVMe</span>
+sudo nvme format /dev/nvme0n1 --ses=1</code></pre>
+
+  <h3>Wipe de Emergência</h3>
+  <p>Este script apaga as chaves e dados mais críticos em 60 segundos e desliga a máquina. Tem de ser criado antes de precisares dele.</p>
+  <pre data-label="bash"><code><span class="comment"># Criar o script com o nano</span>
+sudo nano /usr/local/bin/emergency-quick-wipe.sh
+<span class="comment"># Copia e cola o conteúdo abaixo. Guarda: Ctrl+O → Enter. Sai: Ctrl+X.</span></code></pre>
+  <pre data-label="/usr/local/bin/emergency-quick-wipe.sh"><code>#!/bin/bash
+<span class="comment"># 60 segundos — prioridade máxima primeiro</span>
+
+shred -fzu ~/.gnupg/private-keys-v1.d/* 2>/dev/null
+rm -rf ~/.gnupg/
+
+sudo shred -fzu /var/lib/tor/*/hs_ed25519_secret_key 2>/dev/null
+shred -fzu ~/.ssh/id_* 2>/dev/null
+
+sudo docker stop vaultwarden 2>/dev/null
+sudo shred -fzu /opt/vaultwarden/data/db.sqlite3 2>/dev/null
+
+sudo poweroff -f</code></pre>
+  <pre data-label="bash"><code><span class="comment"># Tornar o script executável (obrigatório — sem isto não corre)</span>
+sudo chmod +x /usr/local/bin/emergency-quick-wipe.sh
+
+<span class="comment"># Testar que existe e é executável</span>
+ls -la /usr/local/bin/emergency-quick-wipe.sh
+<span class="comment"># deve mostrar: -rwxr-xr-x</span>
+
+<span class="comment"># Alias para desligar forçado imediato (sem wipe)</span>
+echo "alias panic='sudo poweroff -f'" >> ~/.bashrc
+source ~/.bashrc</code></pre>
+
+  <h3>Warrant Canary</h3>
+  <pre data-label="bash"><code><span class="comment"># Publicar mensalmente — a ausência é o sinal</span>
+cat << 'EOF' > canary-$(date +%Y%m).txt
+Na data acima, confirmo que:
+1. Não recebi qualquer intimação ou mandado judicial
+2. Não fui contactado por qualquer serviço de informações
+3. Não fui coagido a comprometer qualquer sistema ou chave
+Próxima declaração: [DATA + 30 DIAS]
+EOF
+
+gpg --clearsign --armor canary-$(date +%Y%m).txt</code></pre>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     BLOCO 7 — SELF-HOSTING
+═══════════════════════════════════════════════════════════ -->
+<section class="block" id="b7">
+  <div class="block-header">
+    <span class="block-num">[ BLOCO 07 ]</span>
+    <h2 class="block-title">Self-Hosting como Resistência</h2>
+  </div>
+
+  <div class="box">
+    <span class="box-label">arquitectura</span>
+    <pre><code>Servidor físico    → Debian 13 Trixie, LUKS, hardening BLOCO 2
+Acesso externo     → Exclusivamente via Tor onion service
+                     (zero portas abertas para internet)
+
+Serviços:
+  Vaultwarden      → Gestão de passwords (Bitwarden-compatible)
+  Nextcloud        → Ficheiros, calendário, contactos
+  Pi-hole+Unbound  → DNS local com bloqueio e DoT
+  Gitea            → Repositórios git privados
+  Monit            → Vigilância de serviços
+
+Isolamento:        → Cada serviço em container Docker
+Backup:            → Borg + GPG, offsite cifrado</code></pre>
+  </div>
+
+  <h3>Instalar Docker Correctamente</h3>
+  <pre data-label="bash"><code>sudo install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/debian/gpg \
+  | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.gpg] \
+  https://download.docker.com/linux/debian trixie stable" \
+  | sudo tee /etc/apt/sources.list.d/docker.list
+
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io \
+  docker-buildx-plugin docker-compose-plugin</code></pre>
+
+  <h3>Vaultwarden</h3>
+  <p>O Vaultwarden é um gestor de passwords self-hosted compatível com os clientes Bitwarden. Vais expô-lo apenas via Tor onion service — nunca para a internet aberta.</p>
+
+  <h4>Passo 1 — Preparar a directoria do serviço</h4>
+  <pre data-label="bash"><code><span class="comment"># Criar directoria onde o Vaultwarden vai guardar dados (passwords cifradas)</span>
+sudo mkdir -p /opt/vaultwarden/data
+
+<span class="comment"># Restringir acesso (só root pode ler/escrever)</span>
+sudo chmod 700 /opt/vaultwarden/data</code></pre>
+
+  <h4>Passo 2 — Gerar o token de administração</h4>
+  <pre data-label="bash"><code><span class="comment"># Gerar um token aleatório forte para aceder ao painel de admin</span>
+<span class="comment"># Copia este valor — vais colá-lo no docker-compose.yml a seguir</span>
+openssl rand -base64 48
+<span class="comment"># Exemplo de output (NÃO uses este — gera o teu): tQX9pK4...= </span></code></pre>
+
+  <h4>Passo 3 — Criar o ficheiro docker-compose.yml</h4>
+  <pre data-label="bash"><code><span class="comment"># Criar o ficheiro de configuração do container</span>
+sudo nano /opt/vaultwarden/docker-compose.yml
+<span class="comment"># Copia e cola o conteúdo abaixo. Substitui [TOKEN-GERADO-NO-PASSO-2]
+# pelo valor que o openssl rand gerou. Guarda: Ctrl+O → Enter. Sai: Ctrl+X.</span></code></pre>
+  <pre data-label="/opt/vaultwarden/docker-compose.yml"><code>services:
+  vaultwarden:
+    image: vaultwarden/server:latest
+    container_name: vaultwarden
+    restart: unless-stopped
+    environment:
+      SIGNUPS_ALLOWED: "false"
+      DOMAIN: "http://[ENDERECO].onion"
+      ADMIN_TOKEN: "[TOKEN-GERADO-NO-PASSO-2]"
+      PUSH_ENABLED: "false"
+    volumes:
+      - /opt/vaultwarden/data:/data
+    ports:
+      <span class="comment"># 127.0.0.1:8080 — acessível apenas pelo localhost (Tor liga-se aqui)</span>
+      - "127.0.0.1:8080:80"
+    security_opt:
+      - no-new-privileges:true</code></pre>
+
+  <div class="note">O <code>DOMAIN</code> tem de bater certo com o teu endereço .onion (que vais obter no próximo passo após configurar o Tor). Por agora deixa o placeholder — voltas aqui depois para o substituir.</div>
+
+  <h4>Passo 4 — Iniciar o container</h4>
+  <pre data-label="bash"><code><span class="comment"># Entrar na directoria onde está o docker-compose.yml</span>
+cd /opt/vaultwarden
+
+<span class="comment"># Iniciar o container em modo destacado (background)</span>
+sudo docker compose up -d
+
+<span class="comment"># Verificar que arrancou</span>
+sudo docker ps | grep vaultwarden
+<span class="comment"># Deve mostrar o container "vaultwarden" como "Up"</span>
+
+<span class="comment"># Testar localmente (deve devolver o HTML da página de login)</span>
+curl http://127.0.0.1:8080</code></pre>
+
+  <h3>Configurar Onion Services</h3>
+  <p>Adiciona estas linhas ao torrc para cada serviço que queres expor via Tor:</p>
+  <pre data-label="bash"><code><span class="comment"># Abrir o torrc para adicionar os onion services no fim</span>
+sudo nano /etc/tor/torrc
+<span class="comment"># Vai ao fim (Ctrl+End) e adiciona o conteúdo abaixo.
+# Guarda: Ctrl+O → Enter. Sai: Ctrl+X.</span></code></pre>
+  <pre data-label="/etc/tor/torrc — adicionar no fim"><code><span class="comment"># Vaultwarden</span>
+HiddenServiceDir /var/lib/tor/vaultwarden/
+HiddenServicePort 80 127.0.0.1:8080
+HiddenServiceVersion 3
+
+<span class="comment"># Nextcloud</span>
+HiddenServiceDir /var/lib/tor/nextcloud/
+HiddenServicePort 80 127.0.0.1:8081
+HiddenServiceVersion 3
+
+<span class="comment"># Gitea</span>
+HiddenServiceDir /var/lib/tor/gitea/
+HiddenServicePort 80 127.0.0.1:8082
+HiddenServiceVersion 3</code></pre>
+  <pre data-label="bash"><code>sudo systemctl restart tor
+<span class="comment"># Ver os endereços .onion de cada serviço</span>
+sudo cat /var/lib/tor/vaultwarden/hostname
+sudo cat /var/lib/tor/nextcloud/hostname
+sudo cat /var/lib/tor/gitea/hostname</code></pre>
+
+  <h3>Backup com Borg + GPG</h3>
+  <p>O BorgBackup cria backups deduplicados, comprimidos e cifrados. Cada snapshot só guarda o que mudou desde o anterior — eficiente em espaço e rápido. O GPG por cima adiciona uma segunda camada de cifra para transporte offsite.</p>
+  <pre data-label="bash"><code><span class="comment"># Instalar o BorgBackup</span>
+sudo apt install -y borgbackup
+
+<span class="comment"># Inicializar repositório cifrado no USB de backup</span>
+borg init --encryption=repokey-blake2 /media/usb-backup/servidor-borg
+
+<span class="comment"># Criar snapshot</span>
+export BORG_PASSPHRASE="[passphrase-forte]"
+borg create \
+  --compression lz4 \
+  /media/usb-backup/servidor-borg::servidor-{now} \
+  /etc /opt /var/lib/tor /home
+
+<span class="comment"># Exportar para backup offsite cifrado com GPG</span>
+borg export-tar /media/usb-backup/servidor-borg::servidor-{now} - \
+  | gpg --symmetric --cipher-algo AES256 \
+  -o /media/offsite/backup-$(date +%Y%m%d).tar.gpg
+
+<span class="comment"># Pruning automático</span>
+borg prune --keep-daily 7 --keep-weekly 4 --keep-monthly 6 \
+  /media/usb-backup/servidor-borg</code></pre>
+
+  <h3>Monit — Vigilância de Serviços</h3>
+  <p>O Monit monitoriza os serviços em execução e reinicia-os automaticamente se falharem.</p>
+  <pre data-label="bash"><code><span class="comment"># Instalar o Monit</span>
+sudo apt install -y monit
+
+<span class="comment"># Criar o ficheiro de configuração dos serviços a monitorizar</span>
+sudo nano /etc/monit/conf.d/services
+<span class="comment"># Copia e cola o conteúdo abaixo. Guarda: Ctrl+O → Enter. Sai: Ctrl+X.</span></code></pre>
+  <pre data-label="/etc/monit/conf.d/services"><code>check process tor with pidfile /var/run/tor/tor.pid
+    start program = "/usr/bin/systemctl start tor"
+    stop  program = "/usr/bin/systemctl stop tor"
+    if failed host 127.0.0.1 port 9050 type tcp then restart
+    if 3 restarts within 5 cycles then alert
+
+check process nginx with pidfile /var/run/nginx.pid
+    start program = "/usr/bin/systemctl start nginx"
+    stop  program = "/usr/bin/systemctl stop nginx"
+    if failed host 127.0.0.1 port 8080 type tcp then restart
+
+<span class="comment"># Monitorizar chaves onion (não devem mudar)</span>
+check file onion-vaultwarden-key
+    with path /var/lib/tor/vaultwarden/hs_ed25519_secret_key
+    if failed checksum then alert</code></pre>
+  <pre data-label="bash"><code><span class="comment"># Activar e iniciar o Monit</span>
+sudo systemctl enable --now monit
+sudo monit status</code></pre>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     BLOCO 8 — PRESSÃO EXTREMA
+═══════════════════════════════════════════════════════════ -->
+<section class="block" id="b8">
+  <div class="block-header">
+    <span class="block-num">[ BLOCO 08 ]</span>
+    <h2 class="block-title">Cenários de Pressão Extrema</h2>
+  </div>
+
+  <h3>Tor Bridges — Quando o Tor Está Bloqueado</h3>
+  <p>Se o teu ISP ou governo bloqueia o Tor directamente, os bridges são nós Tor não listados publicamente. O obfs4 disfarça o tráfego para que não pareça Tor.</p>
+
+  <h4>Passo 1 — Instalar obfs4proxy</h4>
+  <pre data-label="bash"><code><span class="comment"># obfs4proxy está nos repositórios Debian — instalar via apt</span>
+sudo apt install -y obfs4proxy
+
+<span class="comment"># Verificar localização do binário</span>
+which obfs4proxy
+<span class="comment"># deve responder: /usr/bin/obfs4proxy</span></code></pre>
+
+  <h4>Passo 2 — Obter bridges obfs4</h4>
+  <pre data-label="procedimento"><code>Método 1 — Site oficial (via Tor Browser ou VPN):
+  https://bridges.torproject.org/options
+  → Selecciona "obfs4"
+  → Resolve o captcha → copia as linhas Bridge
+
+Método 2 — Email:
+  Envia email para bridges@torproject.org
+  Com o assunto: get transport obfs4
+  (de uma conta Gmail, Riseup ou Yahoo)
+
+Método 3 — Telegram:
+  @GetBridgesBot no Telegram → /start → obfs4</code></pre>
+
+  <h4>Passo 3 — Adicionar bridges ao torrc</h4>
+  <pre data-label="bash"><code><span class="comment"># Abrir o torrc para adicionar as linhas das bridges no fim</span>
+sudo nano /etc/tor/torrc
+<span class="comment"># Vai ao fim (Ctrl+End) e adiciona o conteúdo abaixo.
+# Substitui as linhas Bridge pelos valores reais que obtiveste no Passo 2.
+# Guarda: Ctrl+O → Enter. Sai: Ctrl+X.</span></code></pre>
+  <pre data-label="/etc/tor/torrc — adicionar no fim"><code>UseBridges 1
+
+<span class="comment"># ClientTransportPlugin deve vir ANTES das linhas Bridge</span>
+ClientTransportPlugin obfs4 exec /usr/bin/obfs4proxy
+
+<span class="comment"># Colar aqui as bridges obtidas em bridges.torproject.org</span>
+<span class="comment"># (cada bridge tem o formato: Bridge obfs4 IP:PORTA FINGERPRINT cert=... iat-mode=0)</span>
+Bridge obfs4 [IP]:[PORT] [FINGERPRINT] cert=[CERT] iat-mode=0
+Bridge obfs4 [IP]:[PORT] [FINGERPRINT] cert=[CERT] iat-mode=0</code></pre>
+
+  <h4>Passo 4 — Reiniciar Tor e verificar</h4>
+  <pre data-label="bash"><code>sudo systemctl restart tor
+
+<span class="comment"># Verificar nos logs se ligou</span>
+sudo journalctl -u tor -n 30 | grep -E "Bootstrapped|bridge|obfs4"
+<span class="comment"># Procurar: "Bootstrapped 100%: Done"</span></code></pre>
+
+  <div class="note">Para o Snowflake (disfarça tráfego como WebRTC) e Meek (usa CDN da Microsoft/Amazon), os binários estão no pacote <code>tor</code> do repositório oficial do Tor Project — instalados automaticamente se seguiste o Bloco 3 deste guia. Não estão no repositório Debian padrão.</div>
+
+  <h3>Meshtastic — Comunicação por Rádio LoRa</h3>
+  <pre data-label="bash"><code>pip3 install meshtastic --break-system-packages
+
+<span class="comment"># Gerar chave AES256 para canal cifrado</span>
+python3 -c "import os,base64; print(base64.b64encode(os.urandom(32)).decode())"
+
+<span class="comment"># Configurar canal cifrado</span>
+meshtastic --port /dev/ttyUSB0 \
+  --ch-set name "canal-privado" \
+  --ch-set psk base64:[chave-gerada] \
+  --ch-set modem_config LongFast</code></pre>
+
+  <div class="box">
+    <span class="box-label">meshtastic / lora specs</span>
+    <table>
+      <tr><th>Alcance</th><td>2-15km campo aberto / 0.5-3km urbano</td></tr>
+      <tr><th>Cifra</th><td>AES-256 por canal</td></tr>
+      <tr><th>Infraestrutura</th><td>Zero — sem SIM, sem Wi-Fi, sem internet</td></tr>
+      <tr><th>Hardware</th><td>TTGO T-Beam / Heltec LoRa 32 (€30-80/nó)</td></tr>
+    </table>
+  </div>
+
+  <h3>Protocolo de Fronteiras</h3>
+  <pre data-label="checklist pré-viagem"><code><span class="comment"># 48h antes de partir:</span>
+□ Avaliar jurisdição — leis de compelled decryption?
+  RU (RIPA S49): prisão por recusar password
+  AU: sim | FR: sim | PT: sem lei específica
+□ Backup completo do sistema
+□ Fotografar hardware com selos
+□ Hash do bootloader e initramfs
+□ Definir estratégia: dispositivo limpo ou Tails em USB</code></pre>
+
+  <h3>Coerção — Protocolo Psicológico</h3>
+  <div class="box amber">
+    <span class="box-label">o silêncio não é culpa</span>
+    <p><strong>"Não tenho nada a declarar sem a presença do meu advogado."</strong></p>
+    <p>Esta frase é suficiente para qualquer pergunta. Em Portugal, tens direito a advogado desde o momento da detenção. Não expliques. Não justifiques. Silêncio ou advogado — sem meio-termo.</p>
+  </div>
+
+  <h3>Wipe Remoto</h3>
+  <p>Em situação de emergência, podes accionar um wipe completo do servidor remotamente — desde que tenhas configurado um onion service SSH antes. A vantagem do onion service é que o IP do servidor nunca é exposto.</p>
+
+  <h4>Passo 1 — Configurar onion service SSH no servidor</h4>
+  <pre data-label="bash"><code><span class="comment"># Abrir o torrc para adicionar a configuração no fim</span>
+sudo nano /etc/tor/torrc
+<span class="comment"># Vai ao fim (Ctrl+End) e adiciona o conteúdo abaixo.
+# Guarda: Ctrl+O → Enter. Sai: Ctrl+X.</span></code></pre>
+  <pre data-label="/etc/tor/torrc — adicionar no fim"><code><span class="comment"># SSH de emergência — acessível só via Tor</span>
+HiddenServiceDir /var/lib/tor/ssh-emergency/
+HiddenServicePort 22 127.0.0.1:22
+HiddenServiceVersion 3</code></pre>
+  <pre data-label="bash"><code><span class="comment"># Reiniciar o Tor para criar o serviço</span>
+sudo systemctl restart tor
+
+<span class="comment"># Ver o endereço .onion que foi criado — guarda-o em local seguro</span>
+sudo cat /var/lib/tor/ssh-emergency/hostname</code></pre>
+
+  <h4>Passo 2 — Criar o script de wipe completo no servidor</h4>
+  <pre data-label="bash"><code><span class="comment"># Criar o script de wipe que vai ser invocado remotamente</span>
+sudo nano /usr/local/bin/emergency-full-wipe.sh
+<span class="comment"># Copia e cola o conteúdo abaixo. Guarda: Ctrl+O → Enter. Sai: Ctrl+X.</span></code></pre>
+  <pre data-label="/usr/local/bin/emergency-full-wipe.sh"><code>#!/bin/bash
+<span class="comment"># Wipe completo: chaves críticas + dados + desligar</span>
+
+<span class="comment"># Apagar chaves GPG, SSH, Tor</span>
+shred -fzu /home/*/.gnupg/private-keys-v1.d/* 2>/dev/null
+shred -fzu /home/*/.ssh/id_* 2>/dev/null
+shred -fzu /var/lib/tor/*/hs_ed25519_secret_key 2>/dev/null
+
+<span class="comment"># Parar containers Docker e apagar dados</span>
+docker stop $(docker ps -aq) 2>/dev/null
+shred -fzu /opt/vaultwarden/data/db.sqlite3 2>/dev/null
+
+<span class="comment"># Desligar a máquina forçadamente</span>
+poweroff -f</code></pre>
+  <pre data-label="bash"><code><span class="comment"># Tornar executável e proteger</span>
+sudo chmod +x /usr/local/bin/emergency-full-wipe.sh
+sudo chown root:root /usr/local/bin/emergency-full-wipe.sh</code></pre>
+
+  <h4>Passo 3 — Accionar o wipe a partir de outra máquina (com Tor ligado)</h4>
+  <pre data-label="bash"><code><span class="comment"># A partir de qualquer máquina com Tor a correr (porta 9050):
+# Substitui [ENDERECO-ONION-SSH] pelo endereço que viste no Passo 1.
+# A chave 'emergency-key' tem de existir no servidor (~/.ssh/authorized_keys)</span>
+ssh -i emergency-key \
+    -o ProxyCommand='nc -x 127.0.0.1:9050 %h %p' \
+    user@[ENDERECO-ONION-SSH] \
+    'sudo /usr/local/bin/emergency-full-wipe.sh'</code></pre>
+
+  <div class="warning">Testa este procedimento numa VM antes de confiar nele em hardware real. Um script de wipe que não funciona em emergência é pior do que não ter script nenhum — porque crias falsa segurança.</div>
+
+  <h3>Shamir's Secret Sharing</h3>
+  <pre data-label="bash"><code>sudo apt install -y ssss
+
+<span class="comment"># Dividir segredo: qualquer 3 de 5 reconstroem</span>
+echo "[passphrase-critica]" | ssss-split -t 3 -n 5
+
+<span class="comment"># Cada pessoa recebe uma parte
+# 3 pessoas em conjunto reconstroem
+# Nenhuma pessoa sozinha tem acesso</span>
+
+<span class="comment"># Reconstruir</span>
+ssss-combine -t 3</code></pre>
+
+  <h3>Rádio SDR — Monitorização sem Transmissão</h3>
+  <pre data-label="bash"><code>sudo apt install -y rtl-sdr gqrx-sdr
+
+<span class="comment"># Hardware: RTL-SDR v3 (~€25)</span>
+<span class="comment"># Verificar detecção</span>
+rtl_test -t
+
+<span class="comment"># Gravar frequência de emergência</span>
+rtl_fm -f 155.000M -M fm -s 200k -r 44.1k -g 50 \
+  | sox -r 44.1k -t raw -e signed -b 16 -c 1 - \
+    gravacao-$(date +%Y%m%d-%H%M).wav</code></pre>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     BLOCO 9 — MANUTENÇÃO
+═══════════════════════════════════════════════════════════ -->
+<section class="block" id="b9">
+  <div class="block-header">
+    <span class="block-num">[ BLOCO 09 ]</span>
+    <h2 class="block-title">Manutenção e Vigilância Contínua</h2>
+  </div>
+
+  <div class="box">
+    <span class="box-label">princípio fundamental</span>
+    <p>Segurança não é estado, é processo. Um sistema seguro que não é mantido é um sistema que se deteriora em direcção ao comprometimento a velocidade constante.</p>
+  </div>
+
+  <h3>Actualizações Semanais</h3>
+  <p>Cria um script que actualiza o sistema e os containers Docker de uma só vez:</p>
+  <pre data-label="bash"><code><span class="comment"># Criar o script de actualizações semanais</span>
+sudo nano /usr/local/bin/weekly-update.sh
+<span class="comment"># Copia e cola o conteúdo abaixo. Guarda: Ctrl+O → Enter. Sai: Ctrl+X.</span></code></pre>
+  <pre data-label="/usr/local/bin/weekly-update.sh"><code>#!/bin/bash
+<span class="comment"># Sistema base</span>
+sudo apt update && sudo apt upgrade -y && sudo apt autoremove -y
+
+<span class="comment"># Imagens Docker</span>
+docker images --format "{{.Repository}}:{{.Tag}}" | while read image; do
+    docker pull "$image"
+done
+
+<span class="comment"># Recriar containers com imagens novas</span>
+for dir in /opt/vaultwarden /opt/nextcloud /opt/gitea /opt/pihole; do
+    [ -f "$dir/docker-compose.yml" ] && cd "$dir" && docker compose up -d
+done</code></pre>
+  <pre data-label="bash"><code><span class="comment"># Tornar o script executável</span>
+sudo chmod +x /usr/local/bin/weekly-update.sh
+
+<span class="comment"># Correr manualmente quando quiseres actualizar:</span>
+sudo /usr/local/bin/weekly-update.sh</code></pre>
+
+  <h3>Monitorização de CVEs</h3>
+  <pre data-label="bash"><code>sudo apt install -y debsecan
+
+<span class="comment"># CVEs críticas no teu sistema</span>
+sudo debsecan --suite trixie --format detail \
+  | grep -E "CRITICAL|HIGH"
+
+<span class="comment"># Escala de prioridade:</span>
+<span class="comment"># CVSS 9.0-10.0: Critical → actualiza AGORA</span>
+<span class="comment"># CVSS 7.0-8.9:  High     → actualiza em 24-48h</span>
+<span class="comment"># CVSS 4.0-6.9:  Medium   → actualiza esta semana</span></code></pre>
+
+  <h3>rkhunter + chkrootkit</h3>
+  <pre data-label="bash"><code>sudo apt install -y rkhunter chkrootkit
+
+<span class="comment"># Inicializar base de dados</span>
+sudo rkhunter --propupd
+
+<span class="comment"># Verificar (duas vezes por semana)</span>
+sudo rkhunter --check --sk 2>&1 | grep -E "Warning|Found|Rootkit"
+sudo chkrootkit 2>&1 | grep -v "not found\|not infected\|nothing found"</code></pre>
+
+  <h3>Auditoria SSH</h3>
+  <p>O OpenSSH é o serviço mais visado por ataques automatizados na internet. Configurá-lo correctamente é essencial — mesmo se só usares SSH localmente.</p>
+
+  <h4>Passo 1 — Instalar o servidor SSH (se ainda não estiver instalado)</h4>
+  <pre data-label="bash"><code><span class="comment"># O Debian instala o cliente SSH por omissão, mas não o servidor.</span>
+<span class="comment"># Verificar se o servidor está instalado:</span>
+systemctl status ssh 2>/dev/null || echo "SSH server não instalado"
+
+<span class="comment"># Instalar o servidor SSH se necessário</span>
+sudo apt install -y openssh-server
+
+<span class="comment"># Confirmar a versão (Debian 13 vem com OpenSSH 10.0p1)</span>
+ssh -V</code></pre>
+
+  <h4>Passo 2 — Configurar o sshd_config com hardening</h4>
+  <pre data-label="bash"><code><span class="comment"># Abrir o ficheiro de configuração do servidor SSH</span>
+sudo nano /etc/ssh/sshd_config
+<span class="comment"># Localiza cada uma das linhas abaixo (umas existem comentadas com #
+# à frente — remove o #) e ajusta o valor. Outras precisas de adicionar.
+# Guarda: Ctrl+O → Enter. Sai: Ctrl+X.</span></code></pre>
+  <pre data-label="/etc/ssh/sshd_config — alterar/adicionar"><code><span class="comment"># Bloquear login com password — usar só chaves SSH</span>
+PasswordAuthentication no
+
+<span class="comment"># Bloquear login directo de root</span>
+PermitRootLogin no
+
+<span class="comment"># Desactivar X11 forwarding (não precisas se não usas GUI remota)</span>
+X11Forwarding no
+
+<span class="comment"># Desactivar TCP forwarding (limita capacidade de tunneling)</span>
+AllowTcpForwarding no
+
+<span class="comment"># Limitar tentativas de autenticação por sessão</span>
+MaxAuthTries 3
+
+<span class="comment"># Algoritmos de troca de chaves seguros (Debian 13 / OpenSSH 10.0)</span>
+KexAlgorithms curve25519-sha256,curve25519-sha256@libssh.org
+
+<span class="comment"># Algoritmos de cifra simétrica seguros</span>
+Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com</code></pre>
+
+  <h4>Passo 3 — Validar a configuração e reiniciar</h4>
+  <pre data-label="bash"><code><span class="comment"># Testar a sintaxe do ficheiro ANTES de reiniciar (evita ficar sem SSH)</span>
+sudo sshd -t
+<span class="comment"># Se não houver output, está tudo certo. Se houver erro, corrige antes de continuar.</span>
+
+<span class="comment"># Aplicar a nova configuração</span>
+sudo systemctl restart ssh
+
+<span class="comment"># Verificar que o serviço continua activo</span>
+sudo systemctl status ssh</code></pre>
+
+  <h4>Passo 4 — Auditar a configuração com ssh-audit</h4>
+  <pre data-label="bash"><code><span class="comment"># Instalar o ssh-audit (ferramenta de auditoria automática)</span>
+pip3 install ssh-audit --break-system-packages
+
+<span class="comment"># Auditar a configuração local</span>
+ssh-audit localhost
+<span class="comment"># Procura na saída por linhas marcadas como "fail" ou "warn" — corrige-as.</span></code></pre>
+
+  <h3>Dashboard de Saúde</h3>
+  <p>Em vez de um script que não existe no sistema, usa estes comandos directamente para verificar o estado de cada componente:</p>
+  <pre data-label="bash"><code><span class="comment"># Tor — está activo?</span>
+systemctl is-active tor && echo "Tor: OK" || echo "Tor: PARADO"
+
+<span class="comment"># UFW — está activo?</span>
+sudo ufw status | head -1
+
+<span class="comment"># LUKS — disco cifrado montado?</span>
+lsblk -o NAME,TYPE,MOUNTPOINT | grep crypt
+
+<span class="comment"># Sistema actualizado? (mostra packages por actualizar)</span>
+apt list --upgradable 2>/dev/null | grep -c upgradable
+
+<span class="comment"># Containers Docker a correr</span>
+docker ps --format "{{.Names}}: {{.Status}}" 2>/dev/null || echo "Docker não disponível"
+
+<span class="comment"># Espaço em disco</span>
+df -h / /home 2>/dev/null
+
+<span class="comment"># Chaves GPG com expiração nos próximos 30 dias</span>
+gpg --list-keys --with-colons | awk -F: '/^pub|^sub/{print $7}' | \
+  while read exp; do
+    [ -z "$exp" ] && continue
+    days=$(( (exp - $(date +%s)) / 86400 ))
+    [ "$days" -lt 30 ] && echo "AVISO: chave expira em $days dias"
+  done</code></pre>
+
+  <h3>Calendário de Manutenção</h3>
+  <table>
+    <tr><th>Frequência</th><th>Tarefa</th></tr>
+    <tr><td class="hl-green">Diário</td><td>Verificar logs de autenticação, CVEs críticas</td></tr>
+    <tr><td class="hl-amber">Semanal</td><td>Actualizar sistema + Docker, verificar AIDE, backup</td></tr>
+    <tr><td class="hl-cyan">Mensal</td><td>Rever OPSEC de cada identidade, checar expiração de chaves, rodar passwords antigas</td></tr>
+    <tr><td class="hl-red">Trimestral</td><td>Rever modelo de ameaça, auditar hardware, verificar backups offline</td></tr>
+    <tr><td>Anual</td><td>Renovar subchaves GPG, auditoria de infraestrutura completa</td></tr>
+  </table>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     BLOCO 10 — DIMENSÃO POLÍTICA
+═══════════════════════════════════════════════════════════ -->
+<section class="block" id="b10">
+  <div class="block-header">
+    <span class="block-num">[ BLOCO 10 ]</span>
+    <h2 class="block-title">Epílogo: A Dimensão Política</h2>
+  </div>
+
+  <h3>Resistir Individualmente É Necessário. Insuficiente.</h3>
+  <p>A vigilância em massa não é uma colecção de ataques individuais. É infraestrutura sistémica. A resposta a infraestrutura sistémica não pode ser apenas individual — pela mesma razão que não resolves uma epidemia lavando só as tuas mãos.</p>
+
+  <div class="box">
+    <span class="box-label">o paradoxo do utilizador solitário</span>
+    <pre><code>Se sós tu usas Tor no teu ISP:
+O facto de o usares já te identifica.
+
+A massa de utilizadores É o anonimato.
+Quanto mais pessoas usam Tor, mais forte
+fica o anonimato de cada utilizador individual.</code></pre>
+  </div>
+
+  <h3>Ensinar os Que Estão à Tua Volta</h3>
+  <table>
+    <tr><th>De</th><th>Para</th><th>Acção</th></tr>
+    <tr><td>Nível 0</td><td>Nível 1</td><td>Signal, Proton Mail, uBlock Origin, Brave/Firefox</td></tr>
+    <tr><td>Nível 1</td><td>Nível 2</td><td>2FA, password manager, DNS cifrado</td></tr>
+    <tr><td>Nível 2</td><td>Nível 3</td><td>Linux, Tor Browser, Session</td></tr>
+    <tr><td>Nível 3</td><td>Nível 4</td><td>Este documento</td></tr>
+  </table>
+
+  <h3>Correr um Bridge Tor</h3>
+  <p>Um bridge é um nó Tor não listado publicamente. Correres um ajuda pessoas em países censurados a aceder ao Tor. Não precisas de IP fixo, mas de uma ligação estável e portas abertas no router.</p>
+
+  <h4>Passo 1 — Instalar Tor e obfs4proxy</h4>
+  <pre data-label="bash"><code><span class="comment"># Se seguiste o Bloco 3, o Tor já está instalado.</span>
+<span class="comment"># O obfs4proxy é necessário para o transporte obfs4:</span>
+sudo apt install -y obfs4proxy
+
+which obfs4proxy
+<span class="comment"># deve responder: /usr/bin/obfs4proxy</span></code></pre>
+
+  <h4>Passo 2 — Configurar o torrc como bridge relay</h4>
+  <pre data-label="bash"><code><span class="comment"># Abrir o torrc para adicionar a configuração de bridge relay no fim</span>
+sudo nano /etc/tor/torrc
+<span class="comment"># Vai ao fim (Ctrl+End) e adiciona o conteúdo abaixo.
+# Guarda: Ctrl+O → Enter. Sai: Ctrl+X.</span></code></pre>
+  <pre data-label="/etc/tor/torrc — adicionar no fim"><code><span class="comment"># Bridge relay — NÃO é exit node, NÃO está na lista pública</span>
+BridgeRelay 1
+PublishServerDescriptor bridge
+
+<span class="comment"># ORPort: porta principal do Tor</span>
+<span class="comment"># Usa 443 (parece HTTPS) ou uma porta acima de 1024</span>
+ORPort 443
+
+<span class="comment"># obfs4 na porta 9001 (tem de ser diferente do ORPort)</span>
+ServerTransportPlugin obfs4 exec /usr/bin/obfs4proxy
+ServerTransportListenAddr obfs4 0.0.0.0:9001
+
+<span class="comment"># ExtORPort — comunicação interna entre Tor e obfs4proxy</span>
+ExtORPort auto
+
+<span class="comment"># Limitar largura de banda (ajusta ao teu plano)</span>
+RelayBandwidthRate 1 MBytes
+RelayBandwidthBurst 2 MBytes
+
+<span class="comment"># Contacto e nickname (opcional mas recomendado)</span>
+ContactInfo [email-anónimo]@[domínio]
+Nickname [NomeSemEspaco]
+
+<span class="comment"># NÃO seres exit node</span>
+ExitPolicy reject *:*</code></pre>
+
+  <div class="warning"><code>RelayBandwidthRate 1 MB</code> é a sintaxe antiga. A sintaxe correcta é <code>1 MBytes</code> (com "ytes"). Com a sintaxe antiga, "MB" é interpretado como megabits, não megabytes — o teu limite efectivo seria 8x menor.</div>
+
+  <h4>Passo 3 — Abrir as portas no firewall</h4>
+  <pre data-label="bash"><code><span class="comment"># Abrir as portas no UFW</span>
+sudo ufw allow 443/tcp comment "Tor ORPort"
+sudo ufw allow 9001/tcp comment "Tor obfs4"
+sudo ufw status verbose</code></pre>
+
+  <h4>Passo 4 — Reiniciar e verificar</h4>
+  <pre data-label="bash"><code>sudo systemctl restart tor
+
+<span class="comment"># Ver o log — procurar confirmação de que o bridge está activo</span>
+sudo journalctl -u tor -f
+<span class="comment"># Procurar: "Your server is configured as an obfs4 bridge"</span>
+<span class="comment"># E: "Bootstrapped 100%"</span>
+
+<span class="comment"># Obter a tua linha de bridge (para partilhar com quem precisa)</span>
+sudo cat /var/lib/tor/pt_state/obfs4_bridgeline.txt
+
+<span class="comment"># Verificar o teu bridge nos metrics do Tor (aparece após 3-4 horas):</span>
+<span class="comment"># https://metrics.torproject.org/rs.html</span></code></pre>
+
+  <div class="note">Demora entre 3 e 24 horas até o bridge aparecer nos metrics do Tor Project. Enquanto isso, podes testar localmente com o Tor Browser — usa a linha de bridge do ficheiro <code>obfs4_bridgeline.txt</code>.</div>
+
+  <h3>Fuga vs. Resistência</h3>
+  <div class="box red">
+    <span class="box-label">fuga</span>
+    <p>Construir um bunker digital cada vez mais impermeável. Desligar progressivamente de qualquer sistema que não controles. Resultado: isolamento efectivo, impacto zero.</p>
+  </div>
+  <div class="box">
+    <span class="box-label">resistência</span>
+    <p>Construir capacidade suficiente para operar com segurança. Usar essa capacidade para continuar a existir nos espaços onde o combate político e social acontece. Ensinar outros. Resultado: presença com protecção, impacto possível.</p>
+  </div>
+
+  <h3>Carta aos que Vêm a Seguir</h3>
+  <div class="box cyan">
+    <span class="box-label">nota final</span>
+    <p>Se estás a ler isto num momento em que as condições são substancialmente piores do que quando foi escrito: sabe que foi escrito por alguém que via isso vir.</p>
+    <p>As ferramentas funcionam. A rede Tor sobreviveu a décadas de pressão de adversários com recursos de nível estatal. O GPG tem 30 anos e continua válido. O Linux sobreviveu a tudo.</p>
+    <p>A infraestrutura técnica da resistência digital é robusta. O que é frágil é o conhecimento de como a usar. É por isso que este documento existe.</p>
+    <p><strong>Copia-o. Distribui-o. Traduz-o. Melhora-o. Não precisas de permissão.</strong></p>
+  </div>
+</section>
+
+</div><!-- /content -->
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     SECÇÃO DE DOAÇÕES
+═══════════════════════════════════════════════════════════ -->
+<section id="donate">
+  <div class="block-header" style="margin-bottom:1.5rem;">
+    <span class="block-num" style="color:var(--amber);">[ ⊕ APOIAR ]</span>
+    <h2 class="block-title" style="color:var(--amber);">Apoiar Este Projecto</h2>
+  </div>
+
+  <p>Este documento é gratuito e sempre será. A infraestrutura que o serve — servidor onion, hardware dedicado, tempo de investigação — tem custos reais. As doações em criptomoeda permitem apoiar sem deixar rasto financeiro associado ao projecto.</p>
+  <p>Se não podes contribuir financeiramente: usa, partilha, e ensina outros. É suficiente.</p>
+
+  <div class="donate-grid">
+
+    <div class="donate-card">
+      <div class="donate-card-title">⊕ Monero (XMR) — Recomendado</div>
+      <p style="font-size:11px;color:var(--comment);margin-bottom:0.5rem;">Privado por defeito. Sem rastreamento. Sem associação de identidade.</p>
+      <div class="donate-address" onclick="copyAddress(this, '[ENDEREÇO-XMR-AQUI]')" title="Clicar para copiar">
+        [ENDEREÇO-XMR-AQUI]
+      </div>
+      <div class="donate-note">
+        <strong>Como obter XMR anonimamente:</strong><br>
+        → <strong>Haveno</strong> (P2P, sem KYC, corre sobre Tor): <code>haveno.exchange</code><br>
+        → <strong>Bisq</strong>: exchange descentralizada, sem servidor central<br>
+        → Dinheiro físico → encontro presencial → carteira local → aqui<br>
+        <span style="color:var(--red);font-size:10px;">[!] LocalMonero fechou em Novembro 2024 — não usar</span>
+      </div>
+    </div>
+
+    <div class="donate-card">
+      <div class="donate-card-title">₿ Bitcoin (BTC)</div>
+      <p style="font-size:11px;color:var(--comment);margin-bottom:0.5rem;">Aceite. Para maior privacidade usa Wasabi Wallet (CoinJoin) e endereço não-KYC.</p>
+      <div class="donate-address" onclick="copyAddress(this, '[ENDEREÇO-BTC-AQUI]')" title="Clicar para copiar">
+        [ENDEREÇO-BTC-AQUI]
+      </div>
+      <div class="donate-note">
+        <strong>Para maior privacidade em BTC:</strong><br>
+        → Wasabi Wallet com CoinJoin integrado<br>
+        → Envia de carteira não-KYC<br>
+        → Nunca de exchange com registo de identidade
+      </div>
+    </div>
+
+  </div>
+
+  <div class="box" style="margin-top:1.5rem;">
+    <span class="box-label">o que as doações financiam</span>
+    <ul>
+      <li>Hardware dedicado para o onion service</li>
+      <li>VPS anónimo para redundância (pago com XMR)</li>
+      <li>Tempo de investigação e actualização do documento</li>
+      <li>Tradução para outras línguas (espanhol, francês, árabe)</li>
+      <li>Desenvolvimento de ferramentas complementares</li>
+    </ul>
+  </div>
+</section>
+
+
+<!-- FOOTER -->
+<footer id="footer">
+  <div class="footer-text">
+    <span class="green">RESISTÊNCIA DIGITAL</span> :: Manual de Sobrevivência v1.0<br>
+    Domínio Público :: Sem Direitos Reservados :: Copia, Distribui, Melhora<br>
+    <span class="amber">Debian 13 Trixie</span> :: Linux 6.12 LTS :: Tor Onion Network :: GnuPG 2.4.7<br><br>
+    <span style="color:var(--dim);">
+      "Matamos pessoas com base em metadados."<br>
+      — Michael Hayden, ex-Director da NSA, 2014
+    </span>
+  </div>
+</footer>
+
+</div><!-- /main -->
+
+
+<script>
+// ── PROGRESS BAR ──────────────────────────────────────────
+const bar = document.getElementById('progress-bar');
+window.addEventListener('scroll', () => {
+  const scrolled = window.scrollY;
+  const total = document.body.scrollHeight - window.innerHeight;
+  bar.style.width = (scrolled / total * 100) + '%';
+});
+
+// ── ACTIVE NAV ────────────────────────────────────────────
+const sections = document.querySelectorAll('[id^="b"], #hero, #donate');
+const navItems = document.querySelectorAll('.nav-item');
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navItems.forEach(n => n.classList.remove('active'));
+      const active = document.querySelector(`.nav-item[href="#${e.target.id}"]`);
+      if (active) active.classList.add('active');
+    }
+  });
+}, { threshold: 0.2, rootMargin: '-10% 0px -70% 0px' });
+
+sections.forEach(s => observer.observe(s));
+
+// ── MOBILE MENU ───────────────────────────────────────────
+function toggleMenu() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.getElementById('sidebar').classList.remove('open');
+  });
+});
+
+// ── SEARCH / FILTER NAV ───────────────────────────────────
+function filterNav(val) {
+  const q = val.toLowerCase();
+  document.querySelectorAll('.nav-item').forEach(item => {
+    const text = item.textContent.toLowerCase();
+    item.style.display = text.includes(q) ? '' : 'none';
+  });
+}
+
+// ── COPY ADDRESS ──────────────────────────────────────────
+function copyAddress(el, addr) {
+  navigator.clipboard.writeText(addr).then(() => {
+    const orig = el.textContent;
+    el.textContent = '[copiado!]';
+    el.style.color = 'var(--amber)';
+    setTimeout(() => {
+      el.textContent = orig;
+      el.style.color = '';
+    }, 2000);
+  }).catch(() => {
+    el.style.borderColor = 'var(--red)';
+    setTimeout(() => { el.style.borderColor = ''; }, 1000);
+  });
+}
+
+// ── MATRIX RAIN (hero) ────────────────────────────────────
+(function() {
+  const chars = '01アイウエオカキクケコサシスセソタチツテトナニヌネノ';
+  const strip = document.getElementById('matrix-strip');
+  if (!strip) return;
+  let lines = [];
+  for (let i = 0; i < 20; i++) {
+    let line = '';
+    for (let j = 0; j < 3; j++) {
+      line += chars[Math.floor(Math.random() * chars.length)];
+    }
+    lines.push(line);
+  }
+  strip.textContent = lines.join('\n');
+
+  setInterval(() => {
+    lines = lines.map(line => {
+      if (Math.random() > 0.85) {
+        let out = '';
+        for (let j = 0; j < 3; j++) {
+          out += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return out;
+      }
+      return line;
+    });
+    strip.textContent = lines.join('\n');
+  }, 150);
+})();
+
+// ── GLITCH TITLE ON HOVER ─────────────────────────────────
+const title = document.querySelector('.hero-title');
+if (title) {
+  title.addEventListener('mouseenter', () => {
+    title.style.animation = 'none';
+    void title.offsetWidth;
+    title.style.animation = 'glitch 0.5s ease';
+  });
+}
+
+// ── KEYBOARD SHORTCUTS ────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && !e.ctrlKey) {
+    e.preventDefault();
+    document.getElementById('search').focus();
+  }
+  if (e.key === 'Escape') {
+    document.getElementById('search').blur();
+    document.getElementById('sidebar').classList.remove('open');
+  }
+});
+</script>
+
+</body>
+</html>
